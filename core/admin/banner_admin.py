@@ -61,10 +61,6 @@ class BannerAdmin(admin.ModelAdmin):
     list_display_links = ['title']
     date_hierarchy = 'created_at'
 
-    formfield_overrides = {
-        models.CharField: {'widget': forms.TextInput(attrs={'type': 'color', 'style': 'height:38px; width:80px; padding:2px; cursor:pointer;'})}
-    }
-
     fieldsets = (
         ('Informações Básicas', {
             'fields': (
