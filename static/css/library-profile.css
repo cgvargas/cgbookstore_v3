@@ -409,6 +409,7 @@
 }
 
 /* Fantasy Theme */
+.theme-fantasy,
 [data-theme="dark"] .theme-fantasy {
     --theme-color: #9333ea;
     --theme-secondary: #fbbf24;
@@ -424,6 +425,7 @@
 }
 
 /* Classic Theme */
+.theme-classic,
 [data-theme="dark"] .theme-classic {
     --theme-color: #8b6f47;
     --theme-secondary: #d4af37;
@@ -439,6 +441,7 @@
 }
 
 /* Romance Theme */
+.theme-romance,
 [data-theme="dark"] .theme-romance {
     --theme-color: #ec4899;
     --theme-secondary: #ef4444;
@@ -454,6 +457,7 @@
 }
 
 /* Cozy Café Theme (NEW - FREE) */
+.theme-cozy,
 [data-theme="dark"] .theme-cozy {
     --theme-color: #84a98c;
     --theme-secondary: #e09f3e;
@@ -469,6 +473,7 @@
 }
 
 /* Botanical Garden Theme (NEW - FREE) */
+.theme-botanical,
 [data-theme="dark"] .theme-botanical {
     --theme-color: #34d399;
     --theme-secondary: #f472b6;
@@ -484,6 +489,7 @@
 }
 
 /* None Theme */
+.theme-none,
 [data-theme="dark"] .theme-none {
     --theme-color: #6c757d;
     --theme-secondary: #adb5bd;
@@ -499,6 +505,7 @@
 }
 
 /* Sci-Fi Theme */
+.theme-scifi,
 [data-theme="dark"] .theme-scifi {
     --theme-color: #00d4ff;
     --theme-secondary: #00ff88;
@@ -514,6 +521,7 @@
 }
 
 /* Horror Theme */
+.theme-horror,
 [data-theme="dark"] .theme-horror {
     --theme-color: #dc143c;
     --theme-secondary: #8b0000;
@@ -529,6 +537,7 @@
 }
 
 /* Mystery Theme */
+.theme-mystery,
 [data-theme="dark"] .theme-mystery {
     --theme-color: #4a7c2f;
     --theme-secondary: #708090;
@@ -544,6 +553,7 @@
 }
 
 /* Biography Theme */
+.theme-biography,
 [data-theme="dark"] .theme-biography {
     --theme-color: #4169e1;
     --theme-secondary: #ffd700;
@@ -559,6 +569,7 @@
 }
 
 /* Poetry Theme */
+.theme-poetry,
 [data-theme="dark"] .theme-poetry {
     --theme-color: #d946ef;
     --theme-secondary: #f9a8d4;
@@ -574,6 +585,7 @@
 }
 
 /* Adventure Theme */
+.theme-adventure,
 [data-theme="dark"] .theme-adventure {
     --theme-color: #ff8c00;
     --theme-secondary: #cd853f;
@@ -589,6 +601,7 @@
 }
 
 /* Thriller Theme */
+.theme-thriller,
 [data-theme="dark"] .theme-thriller {
     --theme-color: #dc143c;
     --theme-secondary: #1a1a1a;
@@ -604,6 +617,7 @@
 }
 
 /* Historical Theme */
+.theme-historical,
 [data-theme="dark"] .theme-historical {
     --theme-color: #daa520;
     --theme-secondary: #8b4513;
@@ -619,6 +633,7 @@
 }
 
 /* Self-Help Theme */
+.theme-selfhelp,
 [data-theme="dark"] .theme-selfhelp {
     --theme-color: #fbbf24;
     --theme-secondary: #fb923c;
@@ -634,6 +649,7 @@
 }
 
 /* Philosophy Theme */
+.theme-philosophy,
 [data-theme="dark"] .theme-philosophy {
     --theme-color: #3b82f6;
     --theme-secondary: #6b7280;
@@ -649,6 +665,7 @@
 }
 
 /* Dystopian Theme */
+.theme-dystopian,
 [data-theme="dark"] .theme-dystopian {
     --theme-color: #9ca3af;
     --theme-secondary: #b91c1c;
@@ -664,6 +681,7 @@
 }
 
 /* Contemporary Theme */
+.theme-contemporary,
 [data-theme="dark"] .theme-contemporary {
     --theme-color: #ec4899;
     --theme-secondary: #3b82f6;
@@ -679,6 +697,7 @@
 }
 
 /* Dark Academia Theme (NEW - PREMIUM) */
+.theme-dark_academia,
 [data-theme="dark"] .theme-dark_academia {
     --theme-color: #c5a059;
     --theme-secondary: #2d6a4f;
@@ -694,6 +713,7 @@
 }
 
 /* Cyberpunk 2099 Theme (NEW - PREMIUM) */
+.theme-cyberpunk,
 [data-theme="dark"] .theme-cyberpunk {
     --theme-color: #ff007f;
     --theme-secondary: #fcee09;
@@ -709,6 +729,7 @@
 }
 
 /* Cosmic Nebula Theme (NEW - PREMIUM) */
+.theme-cosmic,
 [data-theme="dark"] .theme-cosmic {
     --theme-color: #a855f7;
     --theme-secondary: #38bdf8;
@@ -724,6 +745,7 @@
 }
 
 /* Mythology & Olympus Theme (NEW - PREMIUM) */
+.theme-mythology,
 [data-theme="dark"] .theme-mythology {
     --theme-color: #f59e0b;
     --theme-secondary: #14b8a6;
@@ -739,6 +761,7 @@
 }
 
 /* Detective Noir Theme (NEW - PREMIUM) */
+.theme-noir,
 [data-theme="dark"] .theme-noir {
     --theme-color: #e5e7eb;
     --theme-secondary: #f59e0b;
@@ -754,6 +777,7 @@
 }
 
 /* Manga & Otaku Theme (NEW - PREMIUM) */
+.theme-manga,
 [data-theme="dark"] .theme-manga {
     --theme-color: #ff4d6d;
     --theme-secondary: #ffb3c1;
@@ -769,6 +793,7 @@
 }
 
 /* Steampunk Theme (NEW - PREMIUM) */
+.theme-steampunk,
 [data-theme="dark"] .theme-steampunk {
     --theme-color: #d97706;
     --theme-secondary: #2dd4bf;
@@ -784,6 +809,7 @@
 }
 
 /* Victorian Gothic Theme (NEW - PREMIUM) */
+.theme-gothic,
 [data-theme="dark"] .theme-gothic {
     --theme-color: #be123c;
     --theme-secondary: #d4af37;
@@ -804,26 +830,34 @@
 
 /* Theme Border & Shadow */
 [class*="theme-"] .library-container,
-[class*="theme-"] .profile-hero {
+[class*="theme-"] .profile-hero,
+.library-container[class*="theme-"],
+.profile-hero[class*="theme-"] {
     border-color: var(--theme-color);
     box-shadow: 0 0 35px var(--theme-glow);
 }
 
 /* Contemporary, Cyberpunk & Cosmic Special Borders & Gradient Titles */
 .theme-contemporary .library-container,
-.theme-contemporary .profile-hero {
+.theme-contemporary .profile-hero,
+.library-container.theme-contemporary,
+.profile-hero.theme-contemporary {
     border: 3px solid;
     border-image: linear-gradient(135deg, #ec4899, #3b82f6, #10b981) 1;
 }
 
 .theme-cyberpunk .library-container,
-.theme-cyberpunk .profile-hero {
+.theme-cyberpunk .profile-hero,
+.library-container.theme-cyberpunk,
+.profile-hero.theme-cyberpunk {
     border: 3px solid;
     border-image: linear-gradient(135deg, #ff007f, #fcee09, #00f0ff) 1;
 }
 
 .theme-cosmic .library-container,
-.theme-cosmic .profile-hero {
+.theme-cosmic .profile-hero,
+.library-container.theme-cosmic,
+.profile-hero.theme-cosmic {
     border: 3px solid;
     border-image: linear-gradient(135deg, #a855f7, #38bdf8, #6366f1) 1;
 }

@@ -4,7 +4,7 @@
 {% block title %}Editar Perfil - CGBookStore{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/library-profile.css' %}">
+<link rel="stylesheet" href="{% static 'css/library-profile.css' %}?v=6.0">
 <style>
     .edit-profile-container {
         max-width: 800px;
@@ -45,7 +45,7 @@
         margin-top: 1rem;
     }
 
-    .theme-option {
+    .theme-card-option {
         position: relative;
         padding: 1rem;
         border: 2px solid var(--border-color);
@@ -55,17 +55,18 @@
         transition: all 0.3s ease;
     }
 
-    .theme-option:hover {
+    .theme-card-option:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    .theme-option.selected {
+    .theme-card-option.selected {
         border-color: var(--primary-color);
         background: rgba(var(--primary-rgb), 0.1);
+        box-shadow: 0 0 0 2px var(--primary-color);
     }
 
-    .theme-option.locked {
+    .theme-card-option.locked {
         opacity: 0.5;
         cursor: not-allowed;
     }
@@ -137,13 +138,13 @@
     }
 
 
-    .theme-option {
+    .theme-card-option {
         background-color: var(--body-bg);
         border-color: var(--border-color);
         color: var(--text-primary);
     }
 
-    .theme-option:hover {
+    .theme-card-option:hover {
         border-color: var(--primary-color);
     }
 </style>
@@ -225,6 +226,9 @@
                     {% if form.theme_preference.errors %}
                         <div class="invalid-feedback d-block">{{ form.theme_preference.errors }}</div>
                     {% endif %}
+
+                    <!-- Feedback de salvamento instantâneo do tema -->
+                    <div id="themeSaveStatus" class="small mt-2" style="display: none;"></div>
 
                     <!-- Galeria Visual Interativa de Temas -->
                     <div id="visualThemeGallery" class="theme-preview"></div>
@@ -544,6 +548,7 @@
         };
 
         let currentFilter = 'all';
+        const statusBox = document.getElementById('themeSaveStatus');
 
         function applyAvatarPreview(themeKey) {
             if (!avatarFrame) return;
@@ -552,6 +557,35 @@
                 .filter(c => !c.startsWith('theme-'))
                 .join(' ');
             avatarFrame.classList.add(`theme-${themeKey}`);
+        }
+
+        async function saveThemeInstantly(themeKey) {
+            try {
+                const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+                const response = await fetch("{% url 'accounts:update_theme' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfInput ? csrfInput.value : ''
+                    },
+                    body: JSON.stringify({ theme: themeKey })
+                });
+                const data = await response.json();
+                if (statusBox) {
+                    statusBox.style.display = 'block';
+                    if (data.success) {
+                        const meta = THEME_CATALOG[themeKey];
+                        const themeName = meta ? `${meta.icon} ${meta.label}` : themeKey;
+                        statusBox.className = 'small mt-2 text-success fw-semibold';
+                        statusBox.innerHTML = `<i class="fas fa-check-circle me-1"></i> Tema <strong>${themeName}</strong> aplicado e salvo na sua biblioteca!`;
+                    } else {
+                        statusBox.className = 'small mt-2 text-danger fw-semibold';
+                        statusBox.innerHTML = `<i class="fas fa-exclamation-circle me-1"></i> ${data.error || 'Não foi possível salvar o tema.'}`;
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao salvar tema via AJAX:', err);
+            }
         }
 
         function renderGallery() {
@@ -575,7 +609,7 @@
 
                 const isLocked = meta.premium && !isPremiumUser;
                 const card = document.createElement('div');
-                card.className = `theme-option ${selectedVal === key ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
+                card.className = `theme-card-option ${selectedVal === key ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
                 card.dataset.themeKey = key;
 
                 const badgesHtml = `
@@ -601,6 +635,7 @@
                     themeSelect.value = key;
                     applyAvatarPreview(key);
                     renderGallery();
+                    saveThemeInstantly(key);
                 });
 
                 gallery.appendChild(card);
@@ -611,6 +646,7 @@
         themeSelect.addEventListener('change', () => {
             applyAvatarPreview(themeSelect.value);
             renderGallery();
+            saveThemeInstantly(themeSelect.value);
         });
 
         // Botões de filtro (Todos / Gratuitos / Premium)
