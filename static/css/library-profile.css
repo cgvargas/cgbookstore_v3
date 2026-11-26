@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CGBOOKSTORE LIBRARY & PROFILE STYLES
  * VERSION: 5.1 (ORGANIZADO E CORRIGIDO)
  *
@@ -403,17 +403,24 @@
    3. THEME VARIABLE DEFINITIONS
    ======================================== */
 
+/* Default Fallback for --theme-bg */
+:root {
+    --theme-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
 /* Fantasy Theme */
 [data-theme="dark"] .theme-fantasy {
     --theme-color: #9333ea;
     --theme-secondary: #fbbf24;
     --theme-glow: rgba(147, 51, 234, 0.6);
+    --theme-bg: linear-gradient(135deg, #4c1d95 0%, #9333ea 60%, #fbbf24 100%);
 }
 
 [data-theme="light"] .theme-fantasy {
     --theme-color: #7c3aed;
     --theme-secondary: #f59e0b;
     --theme-glow: rgba(124, 58, 237, 0.4);
+    --theme-bg: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 60%, #f59e0b 100%);
 }
 
 /* Classic Theme */
@@ -421,12 +428,14 @@
     --theme-color: #8b6f47;
     --theme-secondary: #d4af37;
     --theme-glow: rgba(139, 111, 71, 0.6);
+    --theme-bg: linear-gradient(135deg, #3e2723 0%, #8b6f47 60%, #d4af37 100%);
 }
 
 [data-theme="light"] .theme-classic {
     --theme-color: #6b5644;
     --theme-secondary: #b8860b;
     --theme-glow: rgba(107, 86, 68, 0.4);
+    --theme-bg: linear-gradient(135deg, #5d4037 0%, #8b6f47 60%, #b8860b 100%);
 }
 
 /* Romance Theme */
@@ -434,12 +443,44 @@
     --theme-color: #ec4899;
     --theme-secondary: #ef4444;
     --theme-glow: rgba(236, 72, 153, 0.6);
+    --theme-bg: linear-gradient(135deg, #831843 0%, #ec4899 55%, #ef4444 100%);
 }
 
 [data-theme="light"] .theme-romance {
     --theme-color: #db2777;
     --theme-secondary: #dc2626;
     --theme-glow: rgba(219, 39, 119, 0.4);
+    --theme-bg: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f43f5e 100%);
+}
+
+/* Cozy Café Theme (NEW - FREE) */
+[data-theme="dark"] .theme-cozy {
+    --theme-color: #84a98c;
+    --theme-secondary: #e09f3e;
+    --theme-glow: rgba(132, 169, 140, 0.65);
+    --theme-bg: linear-gradient(135deg, #354f52 0%, #52796f 50%, #e09f3e 100%);
+}
+
+[data-theme="light"] .theme-cozy {
+    --theme-color: #52796f;
+    --theme-secondary: #c87d28;
+    --theme-glow: rgba(82, 121, 111, 0.45);
+    --theme-bg: linear-gradient(135deg, #52796f 0%, #84a98c 50%, #e09f3e 100%);
+}
+
+/* Botanical Garden Theme (NEW - FREE) */
+[data-theme="dark"] .theme-botanical {
+    --theme-color: #34d399;
+    --theme-secondary: #f472b6;
+    --theme-glow: rgba(52, 211, 153, 0.65);
+    --theme-bg: linear-gradient(135deg, #064e3b 0%, #059669 60%, #f472b6 100%);
+}
+
+[data-theme="light"] .theme-botanical {
+    --theme-color: #059669;
+    --theme-secondary: #db2777;
+    --theme-glow: rgba(5, 150, 105, 0.45);
+    --theme-bg: linear-gradient(135deg, #10b981 0%, #34d399 60%, #f472b6 100%);
 }
 
 /* None Theme */
@@ -447,12 +488,14 @@
     --theme-color: #6c757d;
     --theme-secondary: #adb5bd;
     --theme-glow: rgba(108, 117, 125, 0.3);
+    --theme-bg: linear-gradient(135deg, #343a40 0%, #6c757d 100%);
 }
 
 [data-theme="light"] .theme-none {
     --theme-color: #6c757d;
     --theme-secondary: #495057;
     --theme-glow: rgba(108, 117, 125, 0.2);
+    --theme-bg: linear-gradient(135deg, #495057 0%, #adb5bd 100%);
 }
 
 /* Sci-Fi Theme */
@@ -460,12 +503,14 @@
     --theme-color: #00d4ff;
     --theme-secondary: #00ff88;
     --theme-glow: rgba(0, 212, 255, 0.8);
+    --theme-bg: linear-gradient(135deg, #091e3a 0%, #00d4ff 55%, #00ff88 100%);
 }
 
 [data-theme="light"] .theme-scifi {
     --theme-color: #0099cc;
     --theme-secondary: #00cc77;
     --theme-glow: rgba(0, 153, 204, 0.5);
+    --theme-bg: linear-gradient(135deg, #005c97 0%, #0099cc 55%, #00cc77 100%);
 }
 
 /* Horror Theme */
@@ -473,12 +518,14 @@
     --theme-color: #dc143c;
     --theme-secondary: #8b0000;
     --theme-glow: rgba(220, 20, 60, 0.9);
+    --theme-bg: linear-gradient(135deg, #1a0000 0%, #8b0000 60%, #dc143c 100%);
 }
 
 [data-theme="light"] .theme-horror {
     --theme-color: #b71c1c;
     --theme-secondary: #6d0000;
     --theme-glow: rgba(183, 28, 28, 0.5);
+    --theme-bg: linear-gradient(135deg, #3d0000 0%, #8b0000 60%, #b71c1c 100%);
 }
 
 /* Mystery Theme */
@@ -486,12 +533,14 @@
     --theme-color: #4a7c2f;
     --theme-secondary: #708090;
     --theme-glow: rgba(74, 124, 47, 0.7);
+    --theme-bg: linear-gradient(135deg, #1b2e13 0%, #4a7c2f 55%, #708090 100%);
 }
 
 [data-theme="light"] .theme-mystery {
     --theme-color: #2e7d32;
     --theme-secondary: #546e7a;
     --theme-glow: rgba(46, 125, 50, 0.4);
+    --theme-bg: linear-gradient(135deg, #1b5e20 0%, #2e7d32 55%, #546e7a 100%);
 }
 
 /* Biography Theme */
@@ -499,12 +548,14 @@
     --theme-color: #4169e1;
     --theme-secondary: #ffd700;
     --theme-glow: rgba(65, 105, 225, 0.7);
+    --theme-bg: linear-gradient(135deg, #1e3a8a 0%, #4169e1 60%, #ffd700 100%);
 }
 
 [data-theme="light"] .theme-biography {
     --theme-color: #1565c0;
     --theme-secondary: #f57f17;
     --theme-glow: rgba(21, 101, 192, 0.4);
+    --theme-bg: linear-gradient(135deg, #0d47a1 0%, #1565c0 60%, #f57f17 100%);
 }
 
 /* Poetry Theme */
@@ -512,12 +563,14 @@
     --theme-color: #d946ef;
     --theme-secondary: #f9a8d4;
     --theme-glow: rgba(217, 70, 239, 0.7);
+    --theme-bg: linear-gradient(135deg, #701a75 0%, #d946ef 55%, #f9a8d4 100%);
 }
 
 [data-theme="light"] .theme-poetry {
     --theme-color: #9c27b0;
     --theme-secondary: #f06292;
     --theme-glow: rgba(156, 39, 176, 0.4);
+    --theme-bg: linear-gradient(135deg, #6a1b9a 0%, #9c27b0 55%, #f06292 100%);
 }
 
 /* Adventure Theme */
@@ -525,12 +578,14 @@
     --theme-color: #ff8c00;
     --theme-secondary: #cd853f;
     --theme-glow: rgba(255, 140, 0, 0.7);
+    --theme-bg: linear-gradient(135deg, #5c2c06 0%, #cd853f 50%, #ff8c00 100%);
 }
 
 [data-theme="light"] .theme-adventure {
     --theme-color: #e65100;
     --theme-secondary: #8d6e63;
     --theme-glow: rgba(230, 81, 0, 0.4);
+    --theme-bg: linear-gradient(135deg, #6d4c41 0%, #8d6e63 50%, #e65100 100%);
 }
 
 /* Thriller Theme */
@@ -538,12 +593,14 @@
     --theme-color: #dc143c;
     --theme-secondary: #1a1a1a;
     --theme-glow: rgba(220, 20, 60, 0.9);
+    --theme-bg: linear-gradient(135deg, #0a0a0a 0%, #2b2b2b 50%, #dc143c 100%);
 }
 
 [data-theme="light"] .theme-thriller {
     --theme-color: #c41e3a;
     --theme-secondary: #424242;
     --theme-glow: rgba(196, 30, 58, 0.5);
+    --theme-bg: linear-gradient(135deg, #212121 0%, #424242 50%, #c41e3a 100%);
 }
 
 /* Historical Theme */
@@ -551,12 +608,14 @@
     --theme-color: #daa520;
     --theme-secondary: #8b4513;
     --theme-glow: rgba(218, 165, 32, 0.7);
+    --theme-bg: linear-gradient(135deg, #4a2508 0%, #8b4513 50%, #daa520 100%);
 }
 
 [data-theme="light"] .theme-historical {
     --theme-color: #b8860b;
     --theme-secondary: #654321;
     --theme-glow: rgba(184, 134, 11, 0.4);
+    --theme-bg: linear-gradient(135deg, #4e342e 0%, #654321 50%, #b8860b 100%);
 }
 
 /* Self-Help Theme */
@@ -564,12 +623,14 @@
     --theme-color: #fbbf24;
     --theme-secondary: #fb923c;
     --theme-glow: rgba(251, 191, 36, 0.7);
+    --theme-bg: linear-gradient(135deg, #b45309 0%, #fb923c 50%, #fbbf24 100%);
 }
 
 [data-theme="light"] .theme-selfhelp {
     --theme-color: #f59e0b;
     --theme-secondary: #ea580c;
     --theme-glow: rgba(245, 158, 11, 0.4);
+    --theme-bg: linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f59e0b 100%);
 }
 
 /* Philosophy Theme */
@@ -577,12 +638,14 @@
     --theme-color: #3b82f6;
     --theme-secondary: #6b7280;
     --theme-glow: rgba(59, 130, 246, 0.6);
+    --theme-bg: linear-gradient(135deg, #1e293b 0%, #1e3a8a 50%, #3b82f6 100%);
 }
 
 [data-theme="light"] .theme-philosophy {
     --theme-color: #1e3a8a;
     --theme-secondary: #4b5563;
     --theme-glow: rgba(30, 58, 138, 0.3);
+    --theme-bg: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #4b5563 100%);
 }
 
 /* Dystopian Theme */
@@ -590,12 +653,14 @@
     --theme-color: #9ca3af;
     --theme-secondary: #b91c1c;
     --theme-glow: rgba(156, 163, 175, 0.6);
+    --theme-bg: linear-gradient(135deg, #1f2937 0%, #4b5563 55%, #b91c1c 100%);
 }
 
 [data-theme="light"] .theme-dystopian {
     --theme-color: #6b7280;
     --theme-secondary: #991b1b;
     --theme-glow: rgba(107, 114, 128, 0.4);
+    --theme-bg: linear-gradient(135deg, #374151 0%, #6b7280 55%, #991b1b 100%);
 }
 
 /* Contemporary Theme */
@@ -603,12 +668,134 @@
     --theme-color: #ec4899;
     --theme-secondary: #3b82f6;
     --theme-glow: rgba(236, 72, 153, 0.7);
+    --theme-bg: linear-gradient(135deg, #ec4899 0%, #3b82f6 50%, #10b981 100%);
 }
 
 [data-theme="light"] .theme-contemporary {
     --theme-color: #db2777;
     --theme-secondary: #2563eb;
     --theme-glow: rgba(219, 39, 119, 0.5);
+    --theme-bg: linear-gradient(135deg, #db2777 0%, #2563eb 50%, #059669 100%);
+}
+
+/* Dark Academia Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-dark_academia {
+    --theme-color: #c5a059;
+    --theme-secondary: #2d6a4f;
+    --theme-glow: rgba(197, 160, 89, 0.7);
+    --theme-bg: linear-gradient(135deg, #1b2a22 0%, #2d4a3e 50%, #7f5539 100%);
+}
+
+[data-theme="light"] .theme-dark_academia {
+    --theme-color: #8c6d32;
+    --theme-secondary: #1b4332;
+    --theme-glow: rgba(140, 109, 50, 0.45);
+    --theme-bg: linear-gradient(135deg, #2d4a3e 0%, #582f0e 50%, #c5a059 100%);
+}
+
+/* Cyberpunk 2099 Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-cyberpunk {
+    --theme-color: #ff007f;
+    --theme-secondary: #fcee09;
+    --theme-glow: rgba(255, 0, 127, 0.85);
+    --theme-bg: linear-gradient(135deg, #ff007f 0%, #7928ca 50%, #00f0ff 100%);
+}
+
+[data-theme="light"] .theme-cyberpunk {
+    --theme-color: #d6006b;
+    --theme-secondary: #00a8b5;
+    --theme-glow: rgba(214, 0, 107, 0.55);
+    --theme-bg: linear-gradient(135deg, #d6006b 0%, #7928ca 50%, #00b4d8 100%);
+}
+
+/* Cosmic Nebula Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-cosmic {
+    --theme-color: #a855f7;
+    --theme-secondary: #38bdf8;
+    --theme-glow: rgba(168, 85, 247, 0.8);
+    --theme-bg: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 50%, #0ea5e9 100%);
+}
+
+[data-theme="light"] .theme-cosmic {
+    --theme-color: #7e22ce;
+    --theme-secondary: #0284c7;
+    --theme-glow: rgba(126, 34, 206, 0.5);
+    --theme-bg: linear-gradient(135deg, #4c1d95 0%, #8b5cf6 50%, #38bdf8 100%);
+}
+
+/* Mythology & Olympus Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-mythology {
+    --theme-color: #f59e0b;
+    --theme-secondary: #14b8a6;
+    --theme-glow: rgba(245, 158, 11, 0.75);
+    --theme-bg: linear-gradient(135deg, #78350f 0%, #d97706 50%, #0d9488 100%);
+}
+
+[data-theme="light"] .theme-mythology {
+    --theme-color: #b45309;
+    --theme-secondary: #0f766e;
+    --theme-glow: rgba(180, 83, 9, 0.45);
+    --theme-bg: linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #14b8a6 100%);
+}
+
+/* Detective Noir Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-noir {
+    --theme-color: #e5e7eb;
+    --theme-secondary: #f59e0b;
+    --theme-glow: rgba(245, 158, 11, 0.65);
+    --theme-bg: linear-gradient(135deg, #111827 0%, #374151 60%, #b45309 100%);
+}
+
+[data-theme="light"] .theme-noir {
+    --theme-color: #374151;
+    --theme-secondary: #d97706;
+    --theme-glow: rgba(55, 65, 81, 0.45);
+    --theme-bg: linear-gradient(135deg, #1f2937 0%, #4b5563 60%, #d97706 100%);
+}
+
+/* Manga & Otaku Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-manga {
+    --theme-color: #ff4d6d;
+    --theme-secondary: #ffb3c1;
+    --theme-glow: rgba(255, 77, 109, 0.75);
+    --theme-bg: linear-gradient(135deg, #590d22 0%, #c9184a 50%, #ff758f 100%);
+}
+
+[data-theme="light"] .theme-manga {
+    --theme-color: #c9184a;
+    --theme-secondary: #ff758f;
+    --theme-glow: rgba(201, 24, 74, 0.45);
+    --theme-bg: linear-gradient(135deg, #800f2f 0%, #ff4d6d 50%, #ffb3c1 100%);
+}
+
+/* Steampunk Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-steampunk {
+    --theme-color: #d97706;
+    --theme-secondary: #2dd4bf;
+    --theme-glow: rgba(217, 119, 6, 0.75);
+    --theme-bg: linear-gradient(135deg, #451a03 0%, #b45309 55%, #115e59 100%);
+}
+
+[data-theme="light"] .theme-steampunk {
+    --theme-color: #9a3412;
+    --theme-secondary: #0d9488;
+    --theme-glow: rgba(154, 52, 18, 0.45);
+    --theme-bg: linear-gradient(135deg, #7c2d12 0%, #d97706 55%, #0f766e 100%);
+}
+
+/* Victorian Gothic Theme (NEW - PREMIUM) */
+[data-theme="dark"] .theme-gothic {
+    --theme-color: #be123c;
+    --theme-secondary: #d4af37;
+    --theme-glow: rgba(190, 18, 60, 0.85);
+    --theme-bg: linear-gradient(135deg, #2e0514 0%, #881337 55%, #4c1d95 100%);
+}
+
+[data-theme="light"] .theme-gothic {
+    --theme-color: #881337;
+    --theme-secondary: #b45309;
+    --theme-glow: rgba(136, 19, 55, 0.5);
+    --theme-bg: linear-gradient(135deg, #4c0519 0%, #be123c 55%, #6d28d9 100%);
 }
 
 /* ========================================
@@ -622,11 +809,23 @@
     box-shadow: 0 0 35px var(--theme-glow);
 }
 
-/* Contemporary Special Border */
+/* Contemporary, Cyberpunk & Cosmic Special Borders & Gradient Titles */
 .theme-contemporary .library-container,
 .theme-contemporary .profile-hero {
     border: 3px solid;
     border-image: linear-gradient(135deg, #ec4899, #3b82f6, #10b981) 1;
+}
+
+.theme-cyberpunk .library-container,
+.theme-cyberpunk .profile-hero {
+    border: 3px solid;
+    border-image: linear-gradient(135deg, #ff007f, #fcee09, #00f0ff) 1;
+}
+
+.theme-cosmic .library-container,
+.theme-cosmic .profile-hero {
+    border: 3px solid;
+    border-image: linear-gradient(135deg, #a855f7, #38bdf8, #6366f1) 1;
 }
 
 /* Profile Titles */
@@ -637,6 +836,26 @@
 
 .theme-contemporary .profile-info h2 {
     background: linear-gradient(135deg, #ec4899, #3b82f6, #10b981, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none !important;
+}
+
+.theme-cyberpunk .profile-info h2,
+.theme-cyberpunk .library-header h2,
+.theme-cyberpunk .library-sidebar h5 {
+    background: linear-gradient(135deg, #ff007f, #fcee09, #00f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none !important;
+}
+
+.theme-cosmic .profile-info h2,
+.theme-cosmic .library-header h2,
+.theme-cosmic .library-sidebar h5 {
+    background: linear-gradient(135deg, #c084fc, #38bdf8, #818cf8);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -699,11 +918,13 @@
    5. AVATAR SHAPE CUSTOMIZATION
    ======================================== */
 
-/* Hexagon Avatars (Sci-Fi & Dystopian) */
+/* Hexagon Avatars (Sci-Fi, Dystopian & Cyberpunk) */
 .theme-scifi .avatar-frame,
 .avatar-frame.theme-scifi,
 .theme-dystopian .avatar-frame,
-.avatar-frame.theme-dystopian {
+.avatar-frame.theme-dystopian,
+.theme-cyberpunk .avatar-frame,
+.avatar-frame.theme-cyberpunk {
     clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     border-radius: 0 !important;
     background: var(--theme-color) !important;
@@ -716,12 +937,104 @@
 .theme-scifi .avatar-frame img,
 .avatar-frame.theme-scifi img,
 .theme-dystopian .avatar-frame img,
-.avatar-frame.theme-dystopian img {
+.avatar-frame.theme-dystopian img,
+.theme-cyberpunk .avatar-frame img,
+.avatar-frame.theme-cyberpunk img,
+.theme-scifi .avatar-frame > div,
+.avatar-frame.theme-scifi > div,
+.theme-dystopian .avatar-frame > div,
+.avatar-frame.theme-dystopian > div,
+.theme-cyberpunk .avatar-frame > div,
+.avatar-frame.theme-cyberpunk > div {
     clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     border-radius: 0 !important;
 }
 
-/* Square Avatars (Classic, Historical, Biography, Philosophy, Contemporary) */
+/* Diamond Avatars (Cosmic & Gothic) */
+.theme-cosmic .avatar-frame,
+.avatar-frame.theme-cosmic,
+.theme-gothic .avatar-frame,
+.avatar-frame.theme-gothic {
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    border-radius: 0 !important;
+    background: var(--theme-color) !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 0 15px var(--theme-glow));
+    padding: 6px !important;
+}
+
+.theme-cosmic .avatar-frame img,
+.avatar-frame.theme-cosmic img,
+.theme-gothic .avatar-frame img,
+.avatar-frame.theme-gothic img,
+.theme-cosmic .avatar-frame > div,
+.avatar-frame.theme-cosmic > div,
+.theme-gothic .avatar-frame > div,
+.avatar-frame.theme-gothic > div {
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    border-radius: 0 !important;
+}
+
+/* Octagon Avatars (Botanical, Manga & Steampunk) */
+.theme-botanical .avatar-frame,
+.avatar-frame.theme-botanical,
+.theme-manga .avatar-frame,
+.avatar-frame.theme-manga,
+.theme-steampunk .avatar-frame,
+.avatar-frame.theme-steampunk {
+    clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+    border-radius: 0 !important;
+    background: var(--theme-color) !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 0 15px var(--theme-glow));
+    padding: 5px !important;
+}
+
+.theme-botanical .avatar-frame img,
+.avatar-frame.theme-botanical img,
+.theme-manga .avatar-frame img,
+.avatar-frame.theme-manga img,
+.theme-steampunk .avatar-frame img,
+.avatar-frame.theme-steampunk img,
+.theme-botanical .avatar-frame > div,
+.avatar-frame.theme-botanical > div,
+.theme-manga .avatar-frame > div,
+.avatar-frame.theme-manga > div,
+.theme-steampunk .avatar-frame > div,
+.avatar-frame.theme-steampunk > div {
+    clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+    border-radius: 0 !important;
+}
+
+/* Shield / Crest Avatars (Dark Academia & Mythology) */
+.theme-dark_academia .avatar-frame,
+.avatar-frame.theme-dark_academia,
+.theme-mythology .avatar-frame,
+.avatar-frame.theme-mythology {
+    clip-path: polygon(50% 0%, 100% 15%, 100% 65%, 50% 100%, 0% 65%, 0% 15%);
+    border-radius: 0 !important;
+    background: var(--theme-color) !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 0 15px var(--theme-glow));
+    padding: 5px !important;
+}
+
+.theme-dark_academia .avatar-frame img,
+.avatar-frame.theme-dark_academia img,
+.theme-mythology .avatar-frame img,
+.avatar-frame.theme-mythology img,
+.theme-dark_academia .avatar-frame > div,
+.avatar-frame.theme-dark_academia > div,
+.theme-mythology .avatar-frame > div,
+.avatar-frame.theme-mythology > div {
+    clip-path: polygon(50% 0%, 100% 15%, 100% 65%, 50% 100%, 0% 65%, 0% 15%);
+    border-radius: 0 !important;
+}
+
+/* Square Avatars (Classic, Historical, Biography, Philosophy, Contemporary, Noir) */
 .theme-classic .avatar-frame,
 .avatar-frame.theme-classic,
 .theme-historical .avatar-frame,
@@ -731,7 +1044,9 @@
 .theme-philosophy .avatar-frame,
 .avatar-frame.theme-philosophy,
 .theme-contemporary .avatar-frame,
-.avatar-frame.theme-contemporary {
+.avatar-frame.theme-contemporary,
+.theme-noir .avatar-frame,
+.avatar-frame.theme-noir {
     border-radius: 12px !important;
 }
 
@@ -744,7 +1059,21 @@
 .theme-philosophy .avatar-frame img,
 .avatar-frame.theme-philosophy img,
 .theme-contemporary .avatar-frame img,
-.avatar-frame.theme-contemporary img {
+.avatar-frame.theme-contemporary img,
+.theme-noir .avatar-frame img,
+.avatar-frame.theme-noir img,
+.theme-classic .avatar-frame > div,
+.avatar-frame.theme-classic > div,
+.theme-historical .avatar-frame > div,
+.avatar-frame.theme-historical > div,
+.theme-biography .avatar-frame > div,
+.avatar-frame.theme-biography > div,
+.theme-philosophy .avatar-frame > div,
+.avatar-frame.theme-philosophy > div,
+.theme-contemporary .avatar-frame > div,
+.avatar-frame.theme-contemporary > div,
+.theme-noir .avatar-frame > div,
+.avatar-frame.theme-noir > div {
     border-radius: 12px !important;
 }
 
@@ -845,10 +1174,16 @@
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
 }
 
-/* Contemporary Theme Exception */
+/* Contemporary, Cyberpunk & Cosmic Theme Exception */
 [data-custom-background].theme-contemporary .library-sidebar h5,
 [data-custom-background].theme-contemporary .library-header h2,
-[data-custom-background].theme-contemporary .profile-info h2 {
+[data-custom-background].theme-contemporary .profile-info h2,
+[data-custom-background].theme-cyberpunk .library-sidebar h5,
+[data-custom-background].theme-cyberpunk .library-header h2,
+[data-custom-background].theme-cyberpunk .profile-info h2,
+[data-custom-background].theme-cosmic .library-sidebar h5,
+[data-custom-background].theme-cosmic .library-header h2,
+[data-custom-background].theme-cosmic .profile-info h2 {
     text-shadow: none !important;
 }
 

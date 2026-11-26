@@ -1,10 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-from accounts.models import UserProfile
+from accounts.models import UserProfile, BookReview
+from accounts.models.user_profile import PREMIUM_THEMES
 from core.models import Category
-from accounts.models import UserProfile, BookReview
-from accounts.models import UserProfile, BookReview
 
 
 class UserRegisterForm(UserCreationForm):
@@ -97,6 +96,19 @@ class UserProfileForm(forms.ModelForm):
             user = self.instance.user
             self.fields['first_name'].initial = user.first_name
             self.fields['last_name'].initial = user.last_name
+
+    def clean_theme_preference(self):
+        """Impede que usuários não-Premium salvem temas exclusivos via POST."""
+        theme = self.cleaned_data.get('theme_preference')
+        if (
+            theme in PREMIUM_THEMES
+            and self.instance
+            and not self.instance.is_premium_active()
+        ):
+            raise forms.ValidationError(
+                'Este tema é exclusivo para membros Premium. Escolha um tema gratuito ou assine o Premium.'
+            )
+        return theme
     
     def save(self, commit=True):
         """Salva tanto UserProfile quanto User."""

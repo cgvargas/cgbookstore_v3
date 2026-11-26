@@ -208,8 +208,9 @@ class ProfileManager {
                 if (avatarFrame) {
                     // Remover todas as classes de tema
                     avatarFrame.className = avatarFrame.className.split(' ').filter(c => !c.startsWith('theme-')).join(' ');
-                    // Adicionar novo tema
-                    avatarFrame.classList.add(themeName);
+                    // Adicionar novo tema com prefixo theme-
+                    const normalizedClass = themeName.startsWith('theme-') ? themeName : `theme-${themeName}`;
+                    avatarFrame.classList.add(normalizedClass);
                 }
 
                 this.showToast('Tema atualizado!', 'success');

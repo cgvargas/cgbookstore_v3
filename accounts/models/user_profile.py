@@ -11,16 +11,28 @@ import math
 
 
 # Opções de temas disponíveis
+FREE_THEMES = ['none', 'fantasy', 'classic', 'romance', 'cozy', 'botanical']
+
+PREMIUM_THEMES = [
+    'scifi', 'horror', 'mystery', 'biography', 'poetry',
+    'adventure', 'thriller', 'historical', 'selfhelp',
+    'philosophy', 'dystopian', 'contemporary',
+    'dark_academia', 'cyberpunk', 'cosmic', 'mythology',
+    'noir', 'manga', 'steampunk', 'gothic',
+]
+
 THEME_CHOICES = [
     # SEM TEMA (Padrão)
     ('none', '⚪ Sem Tema (Padrão Sistema)'),
 
-    # FREE (3 temas)
+    # FREE (5 temas)
     ('fantasy', '✨ Fantasia (Roxo/Dourado)'),
     ('classic', '📚 Clássicos (Marrom/Bege)'),
     ('romance', '💕 Romance (Rosa/Vermelho)'),
+    ('cozy', '☕ Cozy Café (Matcha/Caramelo)'),
+    ('botanical', '🌿 Jardim Botânico (Esmeralda/Sakura)'),
 
-    # PREMIUM (12 temas)
+    # PREMIUM (20 temas)
     ('scifi', '🚀 Ficção Científica (Azul Neon/Prateado) - PREMIUM'),
     ('horror', '🎃 Terror (Vermelho Escuro/Preto) - PREMIUM'),
     ('mystery', '🔍 Mistério (Verde Escuro/Cinza) - PREMIUM'),
@@ -33,6 +45,14 @@ THEME_CHOICES = [
     ('philosophy', '🧠 Filosofia (Azul Escuro/Cinza) - PREMIUM'),
     ('dystopian', '🌆 Distopia (Cinza/Vermelho) - PREMIUM'),
     ('contemporary', '🎨 Contemporâneo (Multicolor) - PREMIUM'),
+    ('dark_academia', '🏛️ Dark Academia (Ouro Velho/Musgo) - PREMIUM'),
+    ('cyberpunk', '⚡ Cyberpunk 2099 (Magenta/Cyber Yellow) - PREMIUM'),
+    ('cosmic', '🌌 Nebulosa Cósmica (Violeta/Astral) - PREMIUM'),
+    ('mythology', '🏺 Mitologia & Olimpo (Ouro/Turquesa) - PREMIUM'),
+    ('noir', '🕵️ Detective Noir (Prata/Âmbar) - PREMIUM'),
+    ('manga', '⛩️ Mangá & Otaku (Vermelho Torii/Sakura) - PREMIUM'),
+    ('steampunk', '⚙️ Steampunk (Cobre/Pátina) - PREMIUM'),
+    ('gothic', '🥀 Gótico Vitoriano (Carmesim/Ouro Antigo) - PREMIUM'),
 ]
 
 

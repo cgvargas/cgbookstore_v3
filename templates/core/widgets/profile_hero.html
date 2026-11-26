@@ -1,7 +1,7 @@
 {% load static %}
 
 <!-- CARD HERO DE PERFIL - Biblioteca Pessoal 2.0 -->
-<div class="profile-hero {{ profile.theme_preference }}">
+<div class="profile-hero theme-{{ profile.theme_preference }}">
     <!-- Banner customizável com drag direto -->
     <div class="banner-container" id="banner-container">
         {% if profile.banner %}

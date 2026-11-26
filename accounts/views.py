@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 # ✅ Imports necessários para a nova funcionalidade
 from .forms import UserRegisterForm, UserProfileForm
 from .models import UserProfile, AccountDeletion
-from .models.user_profile import THEME_CHOICES
+from .models.user_profile import THEME_CHOICES, PREMIUM_THEMES
 
 
 def register_view(request):
@@ -212,13 +212,7 @@ def update_theme(request):
         if theme not in valid_themes:
             return JsonResponse({'success': False, 'error': 'Tema inválido'}, status=400)
 
-        premium_themes = [
-            'scifi', 'horror', 'mystery', 'biography', 'poetry',
-            'adventure', 'thriller', 'historical', 'selfhelp',
-            'philosophy', 'dystopian', 'contemporary'
-        ]
-
-        if theme in premium_themes and not request.user.profile.is_premium_active():
+        if theme in PREMIUM_THEMES and not request.user.profile.is_premium_active():
             return JsonResponse({
                 'success': False,
                 'error': 'Este tema é exclusivo para membros Premium',
@@ -647,4 +641,4 @@ def check_username_availability(request):
     return JsonResponse({
         'available': not exists,
         'username': username
-    })
+    })
