@@ -95,6 +95,7 @@ class AuthorAdmin(admin.ModelAdmin):
     """Administração de Autores com inline de livros."""
 
     list_display = ['name', 'photo_preview', 'books_count', 'social_media_display', 'created_at']
+    list_filter = ['photo_license']
     search_fields = ['name', 'bio']
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = ['created_at', 'photo_preview', 'associate_books_widget', 'import_works_widget', 'delete_works_widget']
@@ -110,7 +111,7 @@ class AuthorAdmin(admin.ModelAdmin):
             'fields': ('name', 'slug', 'bio')
         }),
         ('Foto', {
-            'fields': ('photo', 'photo_preview')
+            'fields': ('photo', 'photo_preview', 'photo_credit', 'photo_license', 'photo_source_url')
         }),
         ('Redes Sociais', {
             'classes': ('collapse',),

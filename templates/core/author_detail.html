@@ -40,6 +40,9 @@
                     <img src="{{ author.photo_url }}"
                          class="author-detail-photo"
                          alt="{{ author.name }}">
+                    {% if author.photo and author.photo_credit %}
+                    <small class="text-muted d-block mt-1">{{ author.photo_credit }}</small>
+                    {% endif %}
                     {% else %}
                     <div class="author-detail-placeholder">
                         <i class="fas fa-user"></i>

@@ -36,6 +36,36 @@ class Author(models.Model):
         help_text="Foto do autor (recomendado: 400x400px)"
     )
 
+    photo_credit = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        verbose_name='Crédito da Foto',
+        help_text='Ex: Foto: Nome do Fotógrafo / Wikimedia Commons'
+    )
+
+    photo_license = models.CharField(
+        max_length=50,
+        blank=True,
+        default='',
+        choices=[
+            ('public_domain', 'Domínio Público'),
+            ('cc0', 'CC0 (Domínio Público)'),
+            ('cc_by', 'Creative Commons (CC BY)'),
+            ('cc_by_sa', 'Creative Commons (CC BY-SA)'),
+            ('press_kit', 'Press Kit Oficial / Autorizado'),
+            ('pending', 'Pendente de Revisão'),
+        ],
+        verbose_name='Licença da Foto'
+    )
+
+    photo_source_url = models.URLField(
+        max_length=500,
+        blank=True,
+        default='',
+        verbose_name='URL de Origem da Foto'
+    )
+
     # Redes sociais
     website = models.URLField(
         blank=True,
