@@ -118,6 +118,33 @@ class Book(models.Model):
         null=True,
         verbose_name="Imagem de Capa"
     )
+    cover_license = models.CharField(
+        max_length=50,
+        blank=True,
+        default='pending',
+        choices=[
+            ('publisher_authorized', 'Autorizada pela Editora'),
+            ('press_kit', 'Press Kit Oficial'),
+            ('affiliate_api', 'API Oficial / Parceiro Afiliado'),
+            ('public_domain', 'Domínio Público'),
+            ('creative_commons', 'Creative Commons'),
+            ('pending', 'Pendente de Autorização'),
+        ],
+        verbose_name='Licença da Capa'
+    )
+    cover_authorization_ref = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        verbose_name='Referência / Protocolo de Autorização',
+        help_text='Ex: E-mail Assessoria HarperCollins em 15/12/2026 ou Domínio Público'
+    )
+    cover_source_url = models.URLField(
+        max_length=500,
+        blank=True,
+        default='',
+        verbose_name='URL de Origem da Capa'
+    )
 
     # ========== CAMPOS DE INTEGRAÇÃO COM GOOGLE BOOKS API ==========
     google_books_id = models.CharField(
@@ -414,4 +441,4 @@ class Book(models.Model):
         if self.google_books_id:
             return "Google Books API"
         return "Cadastro Interno"
-
+

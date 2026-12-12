@@ -132,7 +132,9 @@ class BookAdmin(admin.ModelAdmin):
     list_display = [
         'title',
         'author',
+        'publisher',
         'category',
+        'cover_license',
         'price',
         'is_presale',
         'purchase_partner_name',
@@ -142,6 +144,7 @@ class BookAdmin(admin.ModelAdmin):
         'created_at'
     ]
     list_filter = [
+        'cover_license',
         'category',
         'language',
         'is_presale',
@@ -153,10 +156,21 @@ class BookAdmin(admin.ModelAdmin):
         'title',
         'subtitle',
         'author__name',
+        'publisher',
         'isbn',
         'google_books_id',
     ]
-    actions = ['sync_metadata_with_amazon']
+    actions = ['sync_metadata_with_amazon', 'marcar_como_autorizada_editora']
+
+    @admin.action(description="✅ Marcar capas selecionadas como Autorizada pela Editora")
+    def marcar_como_autorizada_editora(self, request, queryset):
+        """Marca em lote as capas dos livros selecionados como autorizadas pela editora."""
+        updated = queryset.update(cover_license='publisher_authorized')
+        self.message_user(
+            request,
+            f"✅ {updated} livro(s) marcado(s) como 'Autorizada pela Editora'.",
+            level=messages.SUCCESS,
+        )
 
     @admin.action(description="📦 Sincronizar metadados com Amazon Brasil e Google Books")
     def sync_metadata_with_amazon(self, request, queryset):
@@ -231,9 +245,12 @@ class BookAdmin(admin.ModelAdmin):
                 'purchase_partner_name',
                 'purchase_partner_url',
                 'cover_image',
+                'cover_license',
+                'cover_authorization_ref',
+                'cover_source_url',
                 'temp_cover_image'
             ),
-            'description': 'Configure o preço médio de mercado e o parceiro comercial onde o livro pode ser adquirido'
+            'description': 'Configure o preço médio de mercado, o parceiro comercial e a rastreabilidade jurídica da imagem de capa'
         }),
         ('Formatos de Leitura Disponíveis', {
             'fields': (
@@ -347,4 +364,4 @@ class BookAdmin(admin.ModelAdmin):
             from core.services.section_service import auto_detect_and_insert_book_section
             processed, msg = auto_detect_and_insert_book_section(obj)
             if processed:
-                self.message_user(request, f"🚀 [Auto-Seção] {msg}", level=messages.SUCCESS)
+                self.message_user(request, f"🚀 [Auto-Seção] {msg}", level=messages.SUCCESS)
