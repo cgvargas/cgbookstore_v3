@@ -113,7 +113,7 @@
             <div class="info-box">
                 <strong>ℹ️ Informação importante:</strong>
                 <ul style="margin: 10px 0; padding-left: 20px;">
-                    <li>Este link expirará em <strong>{{ expiration_days }} dias</strong></li>
+                    <li>Este link expirará em <strong>{{ expiration_days|default:3 }} dias</strong></li>
                     <li>Após confirmar, você poderá acessar todos os recursos da plataforma</li>
                     <li>Você poderá criar sua biblioteca pessoal, receber recomendações e muito mais!</li>
                 </ul>

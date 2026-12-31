@@ -69,6 +69,7 @@ class CustomSignupFormAntiBotTestCase(TestCase):
             'email': 'novoleitor@gmail.com',
             'password1': 'SenhaForte@2026',
             'password2': 'SenhaForte@2026',
+            'accept_terms': True,
             'website_hp': 'http://spam-link.com',  # Honeypot preenchido por robô
             'bot_token': self.valid_human_token,
         }
@@ -84,6 +85,7 @@ class CustomSignupFormAntiBotTestCase(TestCase):
             'email': 'novoleitor2@gmail.com',
             'password1': 'SenhaForte@2026',
             'password2': 'SenhaForte@2026',
+            'accept_terms': True,
             'website_hp': '',
             'bot_token': instant_token,
         }
@@ -99,6 +101,7 @@ class CustomSignupFormAntiBotTestCase(TestCase):
             'email': 'hacker@besttempmail.com',
             'password1': 'SenhaForte@2026',
             'password2': 'SenhaForte@2026',
+            'accept_terms': True,
             'website_hp': '',
             'bot_token': self.valid_human_token,
         }
@@ -106,18 +109,82 @@ class CustomSignupFormAntiBotTestCase(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn('email', form.errors)
 
-    def test_legitimate_human_signup_valid(self):
-        """Usuário humano com e-mail válido, honeypot vazio e token com tempo decorrido deve passar."""
+    def test_signup_requires_accept_terms_checkbox(self):
+        """Sem marcar o aceite de Termos e Privacidade, o formulário deve ser rejeitado."""
         data = {
-            'username': 'leitorlegitimo',
-            'email': 'leitor.legitimo@gmail.com',
+            'username': 'leitorsemtermo',
+            'email': 'leitor.semtermo@gmail.com',
             'password1': 'SenhaForte@2026',
             'password2': 'SenhaForte@2026',
             'website_hp': '',
             'bot_token': self.valid_human_token,
         }
         form = CustomSignupForm(data=data)
+        self.assertFalse(form.is_valid())
+        self.assertIn('accept_terms', form.errors)
+
+    def test_legitimate_human_signup_valid(self):
+        """Usuário humano com e-mail válido, aceite de termos, honeypot vazio e token válido deve passar."""
+        data = {
+            'username': 'leitorlegitimo',
+            'email': 'leitor.legitimo@gmail.com',
+            'password1': 'SenhaForte@2026',
+            'password2': 'SenhaForte@2026',
+            'accept_terms': True,
+            'website_hp': '',
+            'bot_token': self.valid_human_token,
+        }
+        form = CustomSignupForm(data=data)
         self.assertTrue(form.is_valid(), f"Erros inesperados: {form.errors}")
+
+    def test_signup_email_contains_expiration_days_and_blocks_unconfirmed_login(self):
+        """E-mail de confirmação inclui número de dias e login bloqueia antes da confirmação quando mandatory."""
+        from django.contrib.auth import get_user_model
+        from django.test import override_settings
+        from django.urls import reverse
+
+        mail.outbox = []
+        with override_settings(
+            ALLOWED_HOSTS=['localhost', '127.0.0.1', 'testserver'],
+            ACCOUNT_EMAIL_VERIFICATION='mandatory',
+            ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS=3,
+            ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION=True,
+            EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        ):
+            get_resp = self.client.get(reverse('account_signup'))
+            self.assertEqual(get_resp.status_code, 200)
+            self.assertContains(get_resp, 'id_accept_terms')
+
+            resp = self.client.post(
+                reverse('account_signup'),
+                {
+                    'username': 'novocadastroconfirm',
+                    'email': 'novo.confirmacao@gmail.com',
+                    'password1': 'SenhaForte@2026',
+                    'password2': 'SenhaForte@2026',
+                    'accept_terms': 'on',
+                    'website_hp': '',
+                    'bot_token': self.valid_human_token,
+                },
+            )
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn('/accounts/confirm-email/', resp.url)
+            self.assertEqual(len(mail.outbox), 1)
+            sent_email = mail.outbox[0]
+            self.assertIn('3 dias', sent_email.body)
+            html_alts = [content for content, mimetype in getattr(sent_email, 'alternatives', []) if mimetype == 'text/html']
+            self.assertTrue(html_alts)
+            self.assertIn('3 dias', html_alts[0])
+
+            # Conta não pode ser usada (login) antes de confirmar o e-mail
+            User = get_user_model()
+            user = User.objects.get(username='novocadastroconfirm')
+            login_resp = self.client.post(
+                reverse('account_login'),
+                {'login': user.username, 'password': 'SenhaForte@2026'},
+            )
+            self.assertEqual(login_resp.status_code, 302)
+            self.assertFalse(self.client.session.get('_auth_user_id'))
 
 
 class ContactViewAntiBotTestCase(TestCase):

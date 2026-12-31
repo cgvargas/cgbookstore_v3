@@ -8,7 +8,7 @@ Por favor, clique no link abaixo para confirmar seu email:
 
 {{ activate_url }}
 
-Este link expirará em {{ expiration_days }} dias.
+Este link expirará em {{ expiration_days|default:3 }} dias.
 
 Se você não se cadastrou na CGBookStore, ignore este email.
 

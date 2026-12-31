@@ -631,10 +631,10 @@ ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 # 'none' = não pede verificação
 #
 # Em DEV: 'none' para facilitar testes locais
-# Em PROD: 'optional' para enviar email de verificação mas permitir login
-#           ('mandatory' bloqueava login silenciosamente quando combinado com
-#            ACCOUNT_PREVENT_ENUMERATION=True, que escondia a mensagem real)
-ACCOUNT_EMAIL_VERIFICATION = 'none' if DEBUG else 'optional'
+# Em PROD: 'mandatory' exige confirmação do e-mail antes do primeiro login
+ACCOUNT_EMAIL_VERIFICATION = 'none' if DEBUG else 'mandatory'
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
 
 # Impedir que usuários logados acessem páginas de signup/login
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = True

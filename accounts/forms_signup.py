@@ -44,6 +44,15 @@ class CustomSignupForm(SignupForm):
         widget=forms.HiddenInput()
     )
 
+    accept_terms = forms.BooleanField(
+        required=True,
+        label=_("Li e aceito os Termos de Uso e a Política de Privacidade."),
+        error_messages={
+            'required': _("Você precisa aceitar os Termos de Uso e a Política de Privacidade para concluir o cadastro.")
+        },
+        widget=forms.CheckboxInput(attrs={'class': 'terms-check-input'}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Se for exibição inicial do formulário, gera novo token com timestamp

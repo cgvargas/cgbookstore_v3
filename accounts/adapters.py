@@ -61,13 +61,23 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             email: Email do destinatário
             context: Contexto para renderizar o template
         """
+        from django.template import TemplateDoesNotExist
         from django.utils import timezone
-        
-        # Adicionar ano atual ao contexto para copyright dinâmico
+
+        # Adicionar ano atual e dias de expiração ao contexto do email
         context['current_year'] = timezone.now().year
-        
+        if not context.get('expiration_days'):
+            context['expiration_days'] = getattr(settings, 'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 3)
+
+        effective_prefix = template_prefix
+        if template_prefix == 'account/email/email_confirmation_signup':
+            effective_prefix = 'account/email/email_confirmation'
+
         # Renderizar subject (sempre .txt)
-        subject = render_to_string(f'{template_prefix}_subject.txt', context)
+        try:
+            subject = render_to_string(f'{effective_prefix}_subject.txt', context)
+        except TemplateDoesNotExist:
+            subject = render_to_string(f'{template_prefix}_subject.txt', context)
         # Remove quebras de linha do subject
         subject = ' '.join(subject.splitlines()).strip()
         # Adicionar prefixo se configurado
@@ -78,8 +88,11 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         # Renderizar corpo do email
         # Tentar HTML primeiro, depois fallback para texto
         try:
-            html_body = render_to_string(f'{template_prefix}_message.html', context)
-            text_body = render_to_string(f'{template_prefix}_message.txt', context)
+            html_body = render_to_string(f'{effective_prefix}_message.html', context)
+            try:
+                text_body = render_to_string(f'{effective_prefix}_message.txt', context)
+            except TemplateDoesNotExist:
+                text_body = render_to_string(f'{template_prefix}_message.txt', context)
 
             # Criar email com HTML e alternativa texto
             msg = EmailMultiAlternatives(
@@ -96,7 +109,10 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         except Exception as e:
             # Fallback: enviar apenas texto simples
             logger.warning(f"Falha ao enviar HTML, usando texto simples: {e}")
-            text_body = render_to_string(f'{template_prefix}_message.txt', context)
+            try:
+                text_body = render_to_string(f'{effective_prefix}_message.txt', context)
+            except TemplateDoesNotExist:
+                text_body = render_to_string(f'{template_prefix}_message.txt', context)
 
             msg = EmailMultiAlternatives(
                 subject=subject,

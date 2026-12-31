@@ -312,7 +312,7 @@ class BookCatalogEnhancementsTest(TestCase):
         self.client.force_login(self.dbit_user)
         staff_resp = self.client.get(reverse('core:book_detail', kwargs={'slug': book.slug}))
         self.assertEqual(staff_resp.status_code, 200)
-        self.assertContains(staff_resp, 'Pendente de Revisão (Equipe)')
+        self.assertContains(staff_resp, 'Pré-visualização Equipe — Pendente de Revisão (oculto ao público)')
         self.assertContains(staff_resp, 'Resumo gerado por IA aguardando revisão.')
 
         # Aprovação no admin libera para o público e registra revisor e data
@@ -566,3 +566,153 @@ class BookCatalogEnhancementsTest(TestCase):
         self.assertIsNotNone(created_inline_book.serie)
         self.assertEqual(created_inline_book.serie.name, 'Série Inline Nova')
         self.assertEqual(self.client.get('/admin/auth/user/').status_code, 403)
+
+    def test_9_migration_0079_restricts_dbit_admin_and_resets_id_524_and_unreviewed_ai(self):
+        """Migration 0079 remove grupos/permissões amplas do dbit_admin e reverte IA do ID 524 para pending_review."""
+        from django.contrib.auth.models import Group
+        from django.utils import timezone
+
+        dbit_real = User.objects.create_user(
+            username='dbit_admin',
+            email='dbit_real@test.local',
+            password='password123',
+            is_staff=True,
+            is_superuser=False,
+        )
+        broad_group = Group.objects.create(name='Prime')
+        broad_group.permissions.set(Permission.objects.all()[:20])
+        dbit_real.groups.add(broad_group)
+
+        # Conceder permissões extras indevidas diretas (news, partners, product_analytics, auth, finance, video, weeklychronicle, delete)
+        for perm in Permission.objects.filter(
+            codename__in=[
+                'view_user', 'view_subscription', 'view_article', 'view_affiliatepartner',
+                'view_video', 'view_weeklychronicle', 'delete_book', 'view_site',
+            ]
+        ):
+            dbit_real.user_permissions.add(perm)
+
+        book_524 = Book.objects.create(
+            id=524,
+            title='Fúria Vermelha (ID 524)',
+            slug='furia-vermelha-id-524',
+            author=self.author,
+            category=self.category,
+            publication_date=date(2014, 1, 28),
+            status_publicacao='published',
+            ai_review={
+                'resumo': 'Resumo IA não revisado.',
+                'perfil_leitor': 'Leitores de sci-fi',
+                'faixa_etaria': '16+',
+                'complexidade': 'Alta',
+                'tempo_leitura': '12 horas',
+                'temas_principais': ['Revolução'],
+                'nota_geral': 9,
+            },
+            ai_analysis_status='approved',
+            ai_reviewed_by=dbit_real,
+            ai_reviewed_at=timezone.now(),
+        )
+
+        mig_0079 = importlib.import_module(
+            'core.migrations.0079_restrict_dbit_admin_scope_and_reset_unreviewed_ai'
+        )
+        mig_0079.restrict_dbit_admin_and_reset_unreviewed_ai(apps, None)
+
+        dbit_refreshed = User.objects.get(pk=dbit_real.pk)
+        self.assertEqual(dbit_refreshed.groups.count(), 0)
+        self.assertFalse(dbit_refreshed.has_perm('core.delete_book'))
+        self.assertFalse(dbit_refreshed.has_perm('core.view_video'))
+        self.assertFalse(dbit_refreshed.has_perm('core.view_weeklychronicle'))
+        self.assertFalse(dbit_refreshed.has_perm('auth.view_user'))
+        self.assertFalse(dbit_refreshed.has_perm('finance.view_subscription'))
+        self.assertFalse(dbit_refreshed.has_perm('news.view_article'))
+
+        book_524.refresh_from_db()
+        self.assertEqual(book_524.ai_analysis_status, 'pending_review')
+        self.assertIsNone(book_524.ai_reviewed_by)
+        self.assertIsNone(book_524.ai_reviewed_at)
+
+        # Público não vê dados de IA (faixa etária/complexidade/tempo de leitura/resumo) enquanto pendente
+        anon_resp = self.client.get(reverse('core:book_detail', kwargs={'slug': book_524.slug}))
+        self.assertEqual(anon_resp.status_code, 200)
+        self.assertNotContains(anon_resp, 'Resumo IA não revisado.')
+        self.assertNotContains(anon_resp, 'Complexidade:')
+        self.assertNotContains(anon_resp, 'Tempo de Leitura:')
+
+        # Painel /admin/ como dbit_admin exibe apenas Core e bloqueia rotas restritas e delete
+        self.client.force_login(dbit_refreshed)
+        admin_index = self.client.get(reverse('admin:index'))
+        self.assertEqual(admin_index.status_code, 200)
+        self.assertContains(admin_index, '/admin/core/book/')
+        self.assertContains(admin_index, '/admin/core/serie/')
+        self.assertNotContains(admin_index, '/admin/news/')
+        self.assertNotContains(admin_index, '/admin/partners/')
+        self.assertNotContains(admin_index, '/admin/socialaccount/')
+        self.assertNotContains(admin_index, '/admin/core/video/')
+        self.assertNotContains(admin_index, '/admin/core/weeklychronicle/')
+
+        book_list_admin = self.client.get(reverse('admin:core_book_changelist'))
+        self.assertEqual(book_list_admin.status_code, 200)
+        self.assertNotContains(book_list_admin, 'delete_selected')
+        self.assertEqual(self.client.get('/admin/auth/user/').status_code, 403)
+        self.assertEqual(self.client.get('/admin/finance/subscription/').status_code, 403)
+
+    def test_10_saving_book_in_admin_never_auto_approves_or_stamps_ai_review(self):
+        """Editar e salvar livro no Admin sem ação explícita nunca aprova IA nem preenche Revisado Por."""
+        book = Book.objects.create(
+            title='Fúria Vermelha Sem Carimbo',
+            slug='furia-vermelha-sem-carimbo',
+            author=self.author,
+            category=self.category,
+            publication_date=date(2014, 1, 28),
+            status_publicacao='published',
+            ai_review={'resumo': 'Análise aguardando revisão humana.'},
+            ai_analysis_status='pending_review',
+        )
+
+        self.client.force_login(self.dbit_user)
+        change_url = reverse('admin:core_book_change', args=[book.pk])
+        post_resp = self.client.post(
+            change_url,
+            {
+                'title': 'Fúria Vermelha Sem Carimbo',
+                'slug': 'furia-vermelha-sem-carimbo',
+                'status_publicacao': 'published',
+                'author': str(self.author.pk),
+                'category': str(self.category.pk),
+                'volume_serie': '1',
+                'tradutor': "Alexandre D'Elia",
+                'publication_date': '2014-01-28',
+                'language': 'pt',
+                'cover_license': 'pending',
+                'ai_review': '{"resumo": "Análise aguardando revisão humana."}',
+                'core-imagerightsrecord-content_type-object_id-TOTAL_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-INITIAL_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-MIN_NUM_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-MAX_NUM_FORMS': '1000',
+                'Video_related_books-TOTAL_FORMS': '0',
+                'Video_related_books-INITIAL_FORMS': '0',
+                'Video_related_books-MIN_NUM_FORMS': '0',
+                'Video_related_books-MAX_NUM_FORMS': '1000',
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        book.refresh_from_db()
+        self.assertEqual(book.tradutor, "Alexandre D'Elia")
+        self.assertEqual(book.ai_analysis_status, 'pending_review')
+        self.assertIsNone(book.ai_reviewed_by)
+        self.assertIsNone(book.ai_reviewed_at)
+
+        # Somente ação explícita aprova e registra revisor/data
+        self.client.post(
+            reverse('admin:core_book_changelist'),
+            {
+                'action': 'aprovar_analise_ia',
+                '_selected_action': [str(book.pk)],
+            },
+        )
+        book.refresh_from_db()
+        self.assertEqual(book.ai_analysis_status, 'approved')
+        self.assertEqual(book.ai_reviewed_by, self.dbit_user)
+        self.assertIsNotNone(book.ai_reviewed_at)

@@ -237,6 +237,40 @@ body {
     content: "\f00c"; /* fa-check */
 }
 
+/* Checkbox de Termos e Privacidade */
+.terms-check-group {
+    margin-bottom: 18px;
+}
+
+.terms-check-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.terms-check-input {
+    margin-top: 3px;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--success-color);
+}
+
+.terms-check-label {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    cursor: pointer;
+    margin-bottom: 0;
+}
+
+.terms-check-label a {
+    color: var(--text-link);
+    text-decoration: underline;
+    font-weight: 600;
+}
+
 /* Botão de Envio */
 .btn-primary-custom {
     width: 100%;
@@ -510,6 +544,21 @@ body {
                 <span id="pass2_feedback" class="feedback-text" aria-live="polite"></span>
                 {% if form.password2.errors %}
                     {% for error in form.password2.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Aceite explícito dos Termos de Uso e Política de Privacidade -->
+            <div class="form-group terms-check-group">
+                <div class="terms-check-wrapper">
+                    <input type="checkbox" name="accept_terms" id="id_accept_terms" class="terms-check-input" required {% if form.accept_terms.value %}checked{% endif %}>
+                    <label for="id_accept_terms" class="terms-check-label">
+                        Li e aceito os <a href="{% url 'core:terms_of_service' %}" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="{% url 'core:privacy_policy' %}" target="_blank" rel="noopener">Política de Privacidade</a>.
+                    </label>
+                </div>
+                {% if form.accept_terms.errors %}
+                    {% for error in form.accept_terms.errors %}
                         <span class="error-message">{{ error }}</span>
                     {% endfor %}
                 {% endif %}

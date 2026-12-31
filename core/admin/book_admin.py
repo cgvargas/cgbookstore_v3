@@ -197,6 +197,7 @@ class BookAdmin(admin.ModelAdmin):
         'publicar_livros',
         'mover_para_rascunho',
         'aprovar_analise_ia',
+        'reverter_analise_ia_pendente',
         'sync_metadata_with_amazon',
         'marcar_como_autorizada_editora',
     ]
@@ -245,6 +246,23 @@ class BookAdmin(admin.ModelAdmin):
         )
 
     @admin.action(
+        description="🕒 Retornar análise de IA para Pendente de Revisão",
+        permissions=('change',),
+    )
+    def reverter_analise_ia_pendente(self, request, queryset):
+        """Retorna análises selecionadas para pendente de revisão e limpa revisor."""
+        updated = queryset.update(
+            ai_analysis_status='pending_review',
+            ai_reviewed_by=None,
+            ai_reviewed_at=None,
+        )
+        self.message_user(
+            request,
+            f"🕒 {updated} livro(s) retornado(s) para 'Gerado por IA — Pendente de Revisão'.",
+            level=messages.INFO,
+        )
+
+    @admin.action(
         description="✅ Marcar capas selecionadas como Autorizada pela Editora",
         permissions=('change',),
     )
@@ -286,8 +304,14 @@ class BookAdmin(admin.ModelAdmin):
     # Gerar slug automaticamente a partir do título
     prepopulated_fields = {'slug': ('title',)}
 
-    # Campos somente leitura (necessário para listar auto_now_add/auto_now em fieldsets)
-    readonly_fields = ('ai_reviewed_by', 'ai_reviewed_at', 'created_at', 'updated_at')
+    # Campos somente leitura (status/revisor de IA só mudam via ação explícita de aprovação)
+    readonly_fields = (
+        'ai_analysis_status',
+        'ai_reviewed_by',
+        'ai_reviewed_at',
+        'created_at',
+        'updated_at',
+    )
 
 
 
@@ -455,19 +479,8 @@ class BookAdmin(admin.ModelAdmin):
             else:
                 logger.warning("ADMIN SAVE MODEL - Arquivo temporário de capa não existe no storage: %s", temp_cover_image)
         
-        # Controle de revisão humana da análise de IA
-        if obj.ai_analysis_status in ('approved', 'manual'):
-            if not change or 'ai_analysis_status' in getattr(form, 'changed_data', []) or not obj.ai_reviewed_by:
-                obj.ai_reviewed_by = request.user
-                obj.ai_reviewed_at = timezone.now()
-        elif (obj.ai_review or obj.ai_expanded_analysis) and obj.ai_analysis_status == 'not_generated':
-            obj.ai_analysis_status = 'manual'
-            obj.ai_reviewed_by = request.user
-            obj.ai_reviewed_at = timezone.now()
-        elif change and 'ai_analysis_status' in getattr(form, 'changed_data', []) and obj.ai_analysis_status in ('not_generated', 'pending_review', 'error'):
-            obj.ai_reviewed_by = None
-            obj.ai_reviewed_at = None
-
+        # REGRA: Salvar o livro NUNCA aprova análise de IA nem preenche ai_reviewed_by/at.
+        # A aprovação deve ocorrer apenas por ação explícita ('aprovar_analise_ia').
         super().save_model(request, obj, form, change)
 
         if obj.cover_image and obj.cover_image.name and obj.cover_license == 'pending':
