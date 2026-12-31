@@ -176,7 +176,7 @@ def get_similar_books(request, book_id):
     try:
         # Retornar livros da mesma categoria/autor (simplificado)
         from django.db.models import Q
-        similar_books_qs = Book.objects.filter(
+        similar_books_qs = Book.objects.published().filter(
             Q(category=book.category) | Q(author=book.author)
         ).exclude(id=book.id).filter(
             Q(cover_image__isnull=False) & ~Q(cover_image='')

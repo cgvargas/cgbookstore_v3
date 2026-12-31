@@ -340,7 +340,7 @@ def local_books_search_api(request):
     else:
         filter_q = basic_q
 
-    books = Book.objects.filter(filter_q).distinct()[:10]
+    books = Book.objects.published().filter(filter_q).distinct()[:10]
 
     results = [{
         'id': book.id,

@@ -7,12 +7,16 @@ from django.contrib import admin, messages
 from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.contenttypes.models import ContentType
 from django.db.models.functions import ExtractYear
+from django.utils import timezone
 from core.models import Book, Video, Section, SectionItem
 from core.admin.image_rights_admin import ImageRightsRecordInline
+from core.services.image_rights_provenance_service import ImageRightsProvenanceService
 from core.services.image_rights_service import ImageRightsAuditService
 from news.models import Article
 
 logger = logging.getLogger(__name__)
+
+LEGACY_ENGLISH_SECTION_TITLES = ('Featured Books', 'New Releases', 'Bestsellers')
 
 
 class BookAdminForm(forms.ModelForm):
@@ -46,10 +50,16 @@ class BookAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['target_section'].queryset = Section.objects.filter(
+        sections_qs = Section.objects.filter(
             active=True,
             content_type__in=['books', 'mixed']
-        ).order_by('order', 'title')
+        )
+        for legacy_title in LEGACY_ENGLISH_SECTION_TITLES:
+            sections_qs = sections_qs.exclude(title__iexact=legacy_title)
+        self.fields['target_section'].queryset = sections_qs.order_by('order', 'title')
+
+        if not self.instance or not self.instance.pk:
+            self.initial.setdefault('status_publicacao', 'draft')
 
         if self.instance and self.instance.pk:
             self.fields['existing_articles'].initial = self.instance.articles.all()
@@ -127,11 +137,15 @@ class BookAdmin(admin.ModelAdmin):
     inlines = [VideoInline, ImageRightsRecordInline]
 
     # Otimização: Evitar N+1 queries ao listar livros
-    list_select_related = ['author', 'category']
+    list_select_related = ['author', 'category', 'serie']
 
     list_display = [
         'title',
         'author',
+        'serie',
+        'volume_serie',
+        'status_publicacao',
+        'ai_analysis_status',
         'publisher',
         'category',
         'cover_license',
@@ -144,8 +158,12 @@ class BookAdmin(admin.ModelAdmin):
         'created_at'
     ]
     list_filter = [
+        'status_publicacao',
+        'ai_analysis_status',
         'cover_license',
+        'avaliacao_fonte',
         'category',
+        'serie',
         'language',
         'is_presale',
         'publication_date',
@@ -156,11 +174,62 @@ class BookAdmin(admin.ModelAdmin):
         'title',
         'subtitle',
         'author__name',
+        'tradutor',
+        'serie__name',
         'publisher',
         'isbn',
         'google_books_id',
     ]
-    actions = ['sync_metadata_with_amazon', 'marcar_como_autorizada_editora']
+    actions = [
+        'publicar_livros',
+        'mover_para_rascunho',
+        'aprovar_analise_ia',
+        'sync_metadata_with_amazon',
+        'marcar_como_autorizada_editora',
+    ]
+
+    @admin.action(
+        description="🚀 Publicar livros selecionados no site",
+        permissions=('change',),
+    )
+    def publicar_livros(self, request, queryset):
+        """Publica em lote os livros selecionados."""
+        updated = queryset.update(status_publicacao='published')
+        self.message_user(
+            request,
+            f"✅ {updated} livro(s) publicado(s) com sucesso.",
+            level=messages.SUCCESS,
+        )
+
+    @admin.action(
+        description="📝 Mover livros selecionados para Rascunho",
+        permissions=('change',),
+    )
+    def mover_para_rascunho(self, request, queryset):
+        """Retorna livros selecionados para o status de rascunho."""
+        updated = queryset.update(status_publicacao='draft')
+        self.message_user(
+            request,
+            f"📝 {updated} livro(s) movido(s) para Rascunho.",
+            level=messages.INFO,
+        )
+
+    @admin.action(
+        description="🤖 Aprovar análise de IA dos livros selecionados",
+        permissions=('change',),
+    )
+    def aprovar_analise_ia(self, request, queryset):
+        """Aprova em lote a exibição pública da análise de IA."""
+        updated = queryset.update(
+            ai_analysis_status='approved',
+            ai_reviewed_by=request.user,
+            ai_reviewed_at=timezone.now(),
+        )
+        self.message_user(
+            request,
+            f"✅ {updated} análise(s) de IA aprovada(s) por {request.user.get_username()}.",
+            level=messages.SUCCESS,
+        )
 
     @admin.action(
         description="✅ Marcar capas selecionadas como Autorizada pela Editora",
@@ -192,14 +261,20 @@ class BookAdmin(admin.ModelAdmin):
             f"✅ {count} de {queryset.count()} livro(s) foram sincronizados com sucesso via Amazon Brasil e fontes agregadas."
         )
 
-    # Autocomplete para Author e Category
-    autocomplete_fields = ['author', 'category']
+    # Autocomplete para Author, Category e Coautores (e Serie quando o usuário tiver view_serie)
+    autocomplete_fields = ['author', 'category', 'co_authors']
+
+    def get_autocomplete_fields(self, request):
+        fields = ['author', 'category', 'co_authors']
+        if request.user.is_superuser or request.user.has_perm('core.view_serie'):
+            fields.append('serie')
+        return fields
 
     # Gerar slug automaticamente a partir do título
     prepopulated_fields = {'slug': ('title',)}
 
     # Campos somente leitura (necessário para listar auto_now_add/auto_now em fieldsets)
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('ai_reviewed_by', 'ai_reviewed_at', 'created_at', 'updated_at')
 
 
 
@@ -209,8 +284,11 @@ class BookAdmin(admin.ModelAdmin):
                 'title',
                 'subtitle',
                 'slug',
+                'status_publicacao',
                 'author',
+                'co_authors',
                 'category',
+                ('serie', 'volume_serie', 'ordem_serie'),
                 'description'
             )
         }),
@@ -240,14 +318,15 @@ class BookAdmin(admin.ModelAdmin):
                 'page_count',
                 'language',
                 'reading_age',
+                'tradutor',
                 ('has_illustrator', 'illustrator_name')
             ),
-            'description': 'Informações de catálogo, faixa etária e créditos legais do ilustrador.'
+            'description': 'Informações de catálogo, tradução, faixa etária e créditos legais do ilustrador.'
         }),
 
         ('Compra e Imagens', {
             'fields': (
-                'price',
+                ('price', 'preco_data_coleta'),
                 'purchase_partner_name',
                 'purchase_partner_url',
                 'cover_image',
@@ -256,7 +335,14 @@ class BookAdmin(admin.ModelAdmin):
                 'cover_source_url',
                 'temp_cover_image'
             ),
-            'description': 'Configure o preço médio de mercado, o parceiro comercial e a rastreabilidade jurídica da imagem de capa'
+            'description': 'Configure o preço médio de mercado, data da coleta, parceiro comercial e rastreabilidade jurídica da capa.'
+        }),
+        ('Avaliação Média e Fonte', {
+            'fields': (
+                ('average_rating', 'ratings_count'),
+                ('avaliacao_fonte', 'avaliacao_data'),
+            ),
+            'description': 'Nota média externa com fonte e data de coleta exibidas ao leitor.'
         }),
         ('Formatos de Leitura Disponíveis', {
             'fields': (
@@ -269,8 +355,6 @@ class BookAdmin(admin.ModelAdmin):
             'classes': ('collapse',),
             'fields': (
                 'google_books_id',
-                'average_rating',
-                'ratings_count',
                 'preview_link',
                 'info_link'
             ),
@@ -294,11 +378,14 @@ class BookAdmin(admin.ModelAdmin):
         ('Análise de IA & Metadados', {
             'classes': ('collapse',),
             'fields': (
+                'ai_analysis_status',
+                ('ai_reviewed_by', 'ai_reviewed_at'),
+                'ai_review',
                 'ai_expanded_analysis',
                 'created_at',
                 'updated_at'
             ),
-            'description': '💡 Conteúdo da Análise Expandida da IA (JSON) editável diretamente pelo administrador.'
+            'description': '💡 Fluxo de revisão da Análise de IA: análises geradas automaticamente nascem pendentes e só ficam visíveis ao público após aprovação.'
         }),
     )
 
@@ -329,7 +416,8 @@ class BookAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         """Sobrescreve save_model para associar capa de IA e automatizar inserção em Seção da Home."""
-        temp_cover_image = form.cleaned_data.get('temp_cover_image') or request.POST.get('temp_cover_image')
+        cleaned_data = getattr(form, 'cleaned_data', {}) or {}
+        temp_cover_image = cleaned_data.get('temp_cover_image') or request.POST.get('temp_cover_image')
         logger.info("ADMIN SAVE MODEL - temp_cover_image resolved: %s", temp_cover_image)
         logger.info("ADMIN SAVE MODEL - current obj.cover_image: %s (bool: %s)", obj.cover_image, bool(obj.cover_image))
         
@@ -353,11 +441,32 @@ class BookAdmin(admin.ModelAdmin):
             else:
                 logger.warning("ADMIN SAVE MODEL - Arquivo temporário de capa não existe no storage: %s", temp_cover_image)
         
+        # Controle de revisão humana da análise de IA
+        if obj.ai_analysis_status in ('approved', 'manual'):
+            if not change or 'ai_analysis_status' in getattr(form, 'changed_data', []) or not obj.ai_reviewed_by:
+                obj.ai_reviewed_by = request.user
+                obj.ai_reviewed_at = timezone.now()
+        elif (obj.ai_review or obj.ai_expanded_analysis) and obj.ai_analysis_status == 'not_generated':
+            obj.ai_analysis_status = 'manual'
+            obj.ai_reviewed_by = request.user
+            obj.ai_reviewed_at = timezone.now()
+        elif change and 'ai_analysis_status' in getattr(form, 'changed_data', []) and obj.ai_analysis_status in ('not_generated', 'pending_review', 'error'):
+            obj.ai_reviewed_by = None
+            obj.ai_reviewed_at = None
+
         super().save_model(request, obj, form, change)
+
+        if obj.cover_image and obj.cover_image.name and obj.cover_license == 'pending':
+            ImageRightsProvenanceService.sync_book_cover_provenance(
+                obj,
+                performed_by=request.user,
+                source='admin',
+            )
+
         ImageRightsAuditService.audit_model_admin_save(request, obj)
 
         # Automação de inserção/rotação em Seção da Home
-        target_section = form.cleaned_data.get('target_section')
+        target_section = cleaned_data.get('target_section')
         if target_section:
             from core.services.section_service import insert_book_into_section
             success, msg = insert_book_into_section(obj, target_section)

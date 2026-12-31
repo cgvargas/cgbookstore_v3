@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404
 from django.views.generic import ListView, DetailView
-from django.db.models import Count, Avg
-from core.models import Author
+from django.db.models import Count, Avg, Q
+from core.models import Author, Book
 
 
 class AuthorListView(ListView):
@@ -12,9 +12,13 @@ class AuthorListView(ListView):
     paginate_by = 24  # 24 autores por página (grid 4x6)
 
     def get_queryset(self):
-        """Retorna autores ordenados por nome, com contagem de livros"""
+        """Retorna autores ordenados por nome, com contagem de livros publicados"""
         queryset = Author.objects.annotate(
-            books_count=Count('books')
+            books_count=Count(
+                'books',
+                filter=Q(books__status_publicacao='published'),
+                distinct=True,
+            )
         ).order_by('name')
 
         # Busca por nome
@@ -41,11 +45,14 @@ class AuthorDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        # Buscar livros do autor ordenados por título com contagem de avaliações
-        # Nota: average_rating já é um campo do modelo Book
-        books = self.object.books.annotate(
-            reviews_count=Count('user_reviews')
-        ).order_by('title')
+        # Buscar livros publicados do autor (principal ou coautor)
+        books = (
+            Book.objects.published()
+            .filter(Q(author=self.object) | Q(co_authors=self.object))
+            .distinct()
+            .annotate(reviews_count=Count('user_reviews'))
+            .order_by('title')
+        )
 
         context['books'] = books
         context['books_count'] = books.count()

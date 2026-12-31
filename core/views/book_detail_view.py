@@ -12,18 +12,46 @@ class BookDetailView(DetailView):
 
     Acessível via slug em: /livros/<slug>/
     Suporta dados locais e integrados do Google Books API.
+    Livros em rascunho ficam restritos à pré-visualização de equipe (is_staff).
     """
     model = Book
     template_name = 'core/book_detail.html'
     context_object_name = 'book'
 
+    def _is_staff_user(self):
+        user = getattr(self.request, 'user', None)
+        return bool(user and user.is_authenticated and user.is_staff)
+
     def get_queryset(self):
-        return super().get_queryset().select_related('author', 'category').prefetch_related('literary_universes')
+        qs = (
+            super()
+            .get_queryset()
+            .select_related('author', 'category', 'serie')
+            .prefetch_related('co_authors', 'literary_universes')
+        )
+        if self._is_staff_user():
+            return qs
+        return qs.filter(status_publicacao='published')
 
     def get_context_data(self, **kwargs):
         """Adiciona contexto extra para o template."""
         context = super().get_context_data(**kwargs)
         book = self.get_object()
+        is_staff = self._is_staff_user()
+
+        context['is_draft_preview'] = not book.is_published
+        context['all_authors'] = book.get_all_authors()
+
+        # Livros da mesma série (para navegação entre volumes)
+        if book.serie:
+            series_qs = Book.objects.filter(serie=book.serie).exclude(id=book.id)
+            if not is_staff:
+                series_qs = series_qs.filter(status_publicacao='published')
+            context['same_series_books'] = series_qs.select_related('author', 'serie').order_by(
+                'ordem_serie', 'volume_serie', 'publication_date', 'title'
+            )
+        else:
+            context['same_series_books'] = Book.objects.none()
 
         # 1. Histórico de visitas do usuário na sessão
         visited_books = self.request.session.get('visited_books', [])
@@ -67,39 +95,61 @@ class BookDetailView(DetailView):
                     session_key=session_key, book=book
                 ).exists()
 
-        # 3. Recomendações e IA ("Vale a pena ler?")
+        # 3. Recomendações e IA ("Vale a pena ler?") com fluxo de revisão humana
         from recommendations.services import BookRecommendationService
         from core.services.ai_review_service import AIReviewService
         from django.core.cache import cache
 
         context['recommendations'] = BookRecommendationService.get_recommendations_for_book(book, limit=4)
-        
-        # 1. Carrega a resenha de IA (busca primeiro no banco de dados, depois na IA)
-        ai_review = book.ai_review
-        if not ai_review:
-            ai_cache_key = f"ai_review:{book.id}"
-            ai_review = cache.get(ai_cache_key)
-            if not ai_review:
-                ai_review = AIReviewService.generate_review(book)
-                if ai_review:
-                    book.ai_review = ai_review
-                    book.save(update_fields=['ai_review', 'updated_at'])
-                    cache.set(ai_cache_key, ai_review, 86400 * 30)  # 30 dias
-        context['ai_review'] = ai_review
 
-        # 2. Carrega a análise expandida de IA (busca primeiro no banco de dados, depois na IA)
-        ai_expanded_review = book.ai_expanded_analysis
-        if not ai_expanded_review:
-            ai_expanded_cache_key = f"ai_expanded_review:{book.id}"
-            ai_expanded_review = cache.get(ai_expanded_cache_key)
-            if not ai_expanded_review:
-                ai_expanded_review = AIReviewService.generate_expanded_analysis(book)
-                if ai_expanded_review:
-                    book.ai_expanded_analysis = ai_expanded_review
-                    book.save(update_fields=['ai_expanded_analysis', 'updated_at'])
-                    cache.set(ai_expanded_cache_key, ai_expanded_review, 86400 * 30)
-        context['ai_expanded_review'] = ai_expanded_review
+        if book.ai_analysis_status in ('not_generated', 'pending_review'):
+            updated_ai_fields = []
+            try:
+                if not book.ai_review:
+                    ai_cache_key = f"ai_review:{book.id}"
+                    generated_review = cache.get(ai_cache_key) or AIReviewService.generate_review(book)
+                    if generated_review:
+                        book.ai_review = generated_review
+                        updated_ai_fields.append('ai_review')
+                        cache.set(ai_cache_key, generated_review, 86400 * 30)
 
+                if not book.ai_expanded_analysis:
+                    ai_expanded_cache_key = f"ai_expanded_review:{book.id}"
+                    generated_expanded = cache.get(ai_expanded_cache_key) or AIReviewService.generate_expanded_analysis(book)
+                    if generated_expanded:
+                        book.ai_expanded_analysis = generated_expanded
+                        updated_ai_fields.append('ai_expanded_analysis')
+                        cache.set(ai_expanded_cache_key, generated_expanded, 86400 * 30)
+
+                if updated_ai_fields:
+                    book.ai_analysis_status = 'pending_review'
+                    book.ai_reviewed_by = None
+                    book.ai_reviewed_at = None
+                    updated_ai_fields.extend([
+                        'ai_analysis_status',
+                        'ai_reviewed_by',
+                        'ai_reviewed_at',
+                        'updated_at',
+                    ])
+                    book.save(update_fields=updated_ai_fields)
+            except Exception:
+                if book.ai_analysis_status == 'not_generated':
+                    book.ai_analysis_status = 'error'
+                    book.save(update_fields=['ai_analysis_status', 'updated_at'])
+
+        # Exibição pública apenas após aprovação ou cadastro manual; equipe vê em pré-visualização
+        if book.is_ai_analysis_public:
+            context['ai_review'] = book.ai_review
+            context['ai_expanded_review'] = book.ai_expanded_analysis
+            context['ai_pending_staff_preview'] = False
+        elif is_staff and (book.ai_review or book.ai_expanded_analysis):
+            context['ai_review'] = book.ai_review
+            context['ai_expanded_review'] = book.ai_expanded_analysis
+            context['ai_pending_staff_preview'] = True
+        else:
+            context['ai_review'] = None
+            context['ai_expanded_review'] = None
+            context['ai_pending_staff_preview'] = False
 
         # 4. Gamificação: Atribui 5 XP por clicar em recomendação inteligente
         ref = self.request.GET.get('ref')
@@ -109,8 +159,8 @@ class BookDetailView(DetailView):
                 self.request.user.profile.add_xp(5)
                 cache.set(xp_cache_key, True, 86400)  # 24 horas
 
-        # Livros relacionados da mesma categoria (lógica existente mantida como fallback)
-        context['related_books'] = Book.objects.filter(
+        # Livros relacionados da mesma categoria (apenas publicados)
+        context['related_books'] = Book.objects.published().filter(
             category=book.category
         ).exclude(id=book.id)[:4]
 

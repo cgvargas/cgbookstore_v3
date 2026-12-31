@@ -6,6 +6,7 @@ Estrutura modular para facilitar manutenção e escalabilidade.
 from .category import Category
 from .author import Author
 from .author_work import AuthorWork
+from .serie import Serie
 from .book import Book
 from .video import Video
 from .section import Section
@@ -34,6 +35,7 @@ __all__ = [
     'Category',
     'Author',
     'AuthorWork',
+    'Serie',
     'Book',
     'Video',
     'Section',

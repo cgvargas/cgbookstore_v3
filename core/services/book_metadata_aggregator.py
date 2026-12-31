@@ -5,6 +5,7 @@ Combina dados da Amazon Brasil, Google Books API, Open Library e Project Gutenbe
 
 import logging
 from typing import Dict, Any, Optional
+from django.utils import timezone
 from core.models import Book, Author, Category
 from core.utils.google_books_api import get_book_by_isbn as get_google_book_by_isbn, search_books as search_google_books
 from partners.services.amazon_api_service import AmazonAPIService, AmazonProductData
@@ -70,6 +71,7 @@ class BookMetadataAggregator:
 
             if (not book.price or force) and amazon_data.price:
                 book.price = amazon_data.price
+                book.preco_data_coleta = timezone.localdate()
                 changes.append(f"Preço atualizado para R$ {amazon_data.price:.2f}")
 
             if amazon_data.available_kindle and not book.available_kindle:
@@ -97,6 +99,9 @@ class BookMetadataAggregator:
             if (not book.average_rating or force) and google_data.get('average_rating'):
                 book.average_rating = google_data['average_rating']
                 book.ratings_count = google_data.get('ratings_count', 0)
+                if not book.avaliacao_fonte or force:
+                    book.avaliacao_fonte = 'google_books'
+                    book.avaliacao_data = timezone.localdate()
                 changes.append(f"Avaliação média atualizada para {google_data['average_rating']}")
 
             if (not book.preview_link or force) and google_data.get('preview_link'):

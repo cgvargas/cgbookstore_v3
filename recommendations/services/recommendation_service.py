@@ -50,7 +50,7 @@ class BookRecommendationService:
         """Retorna outros livros do mesmo autor no banco local."""
         if not book.author:
             return Book.objects.none()
-        return Book.objects.filter(
+        return Book.objects.published().filter(
             author=book.author
         ).exclude(
             id=book.id
@@ -65,7 +65,7 @@ class BookRecommendationService:
         """Retorna outros livros da mesma categoria no banco local."""
         if not book.category:
             return Book.objects.none()
-        return Book.objects.filter(
+        return Book.objects.published().filter(
             category=book.category
         ).exclude(
             id=book.id
@@ -88,7 +88,7 @@ class BookRecommendationService:
 
         # Livros mais comuns nas prateleiras desses usuários
         associated_books = (
-            Book.objects.filter(
+            Book.objects.published().filter(
                 in_shelves__user_id__in=user_ids
             )
             .exclude(id=book.id)
@@ -127,7 +127,7 @@ class BookRecommendationService:
                 google_id = item.get('id', '')
                 
                 # Verifica se o livro já existe no banco local por ID ou Título
-                local_book = Book.objects.filter(
+                local_book = Book.objects.published().filter(
                     Q(google_books_id=google_id) | Q(title__iexact=title)
                 ).select_related('author').first()
                 

@@ -824,7 +824,8 @@ class FrontendImageSuspensionSecurityTestCase(TestCase):
             title="Dom Casmurro",
             author=self.author,
             price=49.90,
-            publication_date="1899-01-01"
+            publication_date="1899-01-01",
+            status_publicacao="published",
         )
         self.dummy_cover = SimpleUploadedFile("dom_casmurro_cover.jpg", b"fake_cover_bytes_12345")
         self.book.cover_image.save("dom_casmurro_cover.jpg", self.dummy_cover)

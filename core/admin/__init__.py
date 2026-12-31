@@ -5,6 +5,7 @@ Cada model tem seu próprio arquivo admin para melhor organização.
 
 from .category_admin import CategoryAdmin
 from .author_admin import AuthorAdmin
+from .serie_admin import SerieAdmin
 from .book_admin import BookAdmin
 from .video_admin import VideoAdmin
 from .section_admin import SectionAdmin
@@ -30,6 +31,7 @@ from .literary_universe_admin import (
 __all__ = [
     'CategoryAdmin',
     'AuthorAdmin',
+    'SerieAdmin',
     'BookAdmin',
     'VideoAdmin',
     'SectionAdmin',

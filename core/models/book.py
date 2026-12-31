@@ -3,11 +3,25 @@ Model de Livro.
 Representa livros com suporte completo à integração com Google Books API.
 """
 
+from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 from django.urls import reverse
 from .author import Author
 from .category import Category
+from .serie import Serie
+
+
+class BookQuerySet(models.QuerySet):
+    """QuerySet customizado para livros com helpers de visibilidade pública."""
+
+    def published(self):
+        """Retorna apenas livros publicados e visíveis no catálogo público."""
+        return self.filter(status_publicacao='published')
+
+    def drafts(self):
+        """Retorna apenas livros em rascunho."""
+        return self.filter(status_publicacao='draft')
 
 
 class Book(models.Model):
@@ -17,6 +31,30 @@ class Book(models.Model):
     Campos locais: informações do catálogo próprio da livraria.
     Campos Google Books: sincronização com a API do Google Books.
     """
+
+    STATUS_PUBLICACAO_CHOICES = [
+        ('draft', 'Rascunho'),
+        ('published', 'Publicado'),
+    ]
+
+    AVALIACAO_FONTE_CHOICES = [
+        ('amazon', 'Amazon'),
+        ('goodreads', 'Goodreads'),
+        ('skoob', 'Skoob'),
+        ('cgbookstore', 'Leitores CG Bookstore'),
+        ('google_books', 'Google Books'),
+        ('other', 'Outra Fonte'),
+    ]
+
+    AI_ANALYSIS_STATUS_CHOICES = [
+        ('not_generated', 'Não Gerado'),
+        ('pending_review', 'Gerado por IA — Pendente de Revisão'),
+        ('approved', 'Revisado/Aprovado'),
+        ('manual', 'Gerado Manualmente'),
+        ('error', 'Erro'),
+    ]
+
+    objects = BookQuerySet.as_manager()
 
     # ========== CAMPOS PRINCIPAIS (CATÁLOGO LOCAL) ==========
     title = models.CharField(
@@ -36,12 +74,55 @@ class Book(models.Model):
         null=True,
         blank=True
     )
+    co_authors = models.ManyToManyField(
+        Author,
+        blank=True,
+        related_name='coauthored_books',
+        verbose_name="Coautores",
+        help_text="Autores adicionais ou coautores da obra (opcional)."
+    )
+    tradutor = models.CharField(
+        max_length=200,
+        blank=True,
+        default='',
+        verbose_name="Tradutor(a)",
+        help_text="Nome do tradutor ou tradutora desta edição (ex: Alexandre D'Elia)."
+    )
     category = models.ForeignKey(
         Category,
         on_delete=models.SET_NULL,
         null=True,
         related_name='books',
         verbose_name="Categoria"
+    )
+    serie = models.ForeignKey(
+        Serie,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='books',
+        verbose_name="Série",
+        help_text="Série, trilogia ou saga à qual este livro pertence (opcional)."
+    )
+    volume_serie = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Volume da Série",
+        help_text="Número do volume dentro da série (ex: 1, 2, 3)."
+    )
+    ordem_serie = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Ordem na Série",
+        help_text="Ordem numérica de leitura (opcional; usa o volume se não preenchido)."
+    )
+    status_publicacao = models.CharField(
+        max_length=20,
+        choices=STATUS_PUBLICACAO_CHOICES,
+        default='draft',
+        db_index=True,
+        verbose_name="Status de Publicação",
+        help_text="Livros em rascunho não aparecem no site público, busca, home ou sitemap."
     )
     description = models.TextField(
         verbose_name="Descrição",
@@ -95,6 +176,12 @@ class Book(models.Model):
         null=True,
         blank=True,
         help_text="Valor médio de mercado (informativo)"
+    )
+    preco_data_coleta = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="Data da Coleta do Preço",
+        help_text="Data em que o preço médio foi conferido na loja parceira."
     )
 
 
@@ -180,6 +267,20 @@ class Book(models.Model):
         verbose_name="Total de Avaliações",
         help_text="Número de avaliações no Google Books"
     )
+    avaliacao_fonte = models.CharField(
+        max_length=50,
+        choices=AVALIACAO_FONTE_CHOICES,
+        blank=True,
+        default='',
+        verbose_name="Fonte da Avaliação",
+        help_text="Origem da avaliação média exibida (ex: Amazon, Goodreads, Skoob, Leitores CG Bookstore)."
+    )
+    avaliacao_data = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="Data da Coleta da Avaliação",
+        help_text="Data em que a avaliação média foi coletada."
+    )
     preview_link = models.URLField(
         max_length=500,
         null=True,
@@ -255,7 +356,7 @@ class Book(models.Model):
         help_text="Texto que aparecerá no topo da página de detalhes (ex: 'Participe do evento com o autor!')"
     )
 
-    # ========== ANÁLISES DE IA (PERSISTÊNCIA) ==========
+    # ========== ANÁLISES DE IA (PERSISTÊNCIA E REVISÃO) ==========
     ai_review = models.JSONField(
         null=True,
         blank=True,
@@ -265,6 +366,27 @@ class Book(models.Model):
         null=True,
         blank=True,
         verbose_name="Análise Expandida de IA (JSON)"
+    )
+    ai_analysis_status = models.CharField(
+        max_length=25,
+        choices=AI_ANALYSIS_STATUS_CHOICES,
+        default='not_generated',
+        db_index=True,
+        verbose_name="Status da Análise de IA",
+        help_text="Análises geradas por IA nascem pendentes de revisão e só ficam visíveis publicamente após aprovação."
+    )
+    ai_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_book_ai_analyses',
+        verbose_name="Análise de IA Revisada por"
+    )
+    ai_reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Data da Revisão da Análise de IA"
     )
 
     # ========== METADADOS ==========
@@ -416,6 +538,46 @@ class Book(models.Model):
         if partner:
             return partner.nome
         return self.purchase_partner_name or "loja parceira"
+
+    @property
+    def is_published(self):
+        """Retorna True se o livro estiver publicado para exibição pública."""
+        return self.status_publicacao == 'published'
+
+    @property
+    def serie_display(self):
+        """Retorna a formatação legível da série e volume (ex: 'Red Rising — Volume 1')."""
+        if not self.serie:
+            return ''
+        if self.volume_serie is not None:
+            return f"{self.serie.name} — Volume {self.volume_serie}"
+        return self.serie.name
+
+    @property
+    def avaliacao_fonte_display(self):
+        """Retorna o rótulo legível da fonte da avaliação média."""
+        if self.avaliacao_fonte:
+            return self.get_avaliacao_fonte_display()
+        return ''
+
+    @property
+    def is_ai_analysis_public(self):
+        """Retorna True apenas quando a análise de IA foi aprovada ou cadastrada manualmente."""
+        return self.ai_analysis_status in ('approved', 'manual')
+
+    def get_all_authors(self):
+        """Retorna lista ordenada sem duplicidades com o autor principal e eventuais coautores."""
+        authors = []
+        seen_ids = set()
+        if self.author:
+            authors.append(self.author)
+            seen_ids.add(self.author_id)
+        if self.pk:
+            for co_author in self.co_authors.all():
+                if co_author.id not in seen_ids:
+                    authors.append(co_author)
+                    seen_ids.add(co_author.id)
+        return authors
 
     @property
     def metadata_completeness(self):

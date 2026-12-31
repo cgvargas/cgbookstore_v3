@@ -14,7 +14,7 @@ def save_book_review(request, book_id):
     """
     Salva ou atualiza a resenha de um livro submetida por AJAX.
     """
-    book = get_object_or_404(Book, id=book_id)
+    book = get_object_or_404(Book.objects.published(), id=book_id)
     
     # Busca resenha existente do usuário (se houver)
     review_instance = BookReview.objects.filter(book=book, user=request.user).first()
@@ -92,7 +92,7 @@ class BookReviewListView(ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        self.book = get_object_or_404(Book, id=self.kwargs['book_id'])
+        self.book = get_object_or_404(Book.objects.published(), id=self.kwargs['book_id'])
         qs = BookReview.objects.filter(book=self.book, is_public=True).select_related(
             'user', 'user__profile'
         ).annotate(

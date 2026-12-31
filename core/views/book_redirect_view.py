@@ -20,8 +20,11 @@ class BookRedirectView(View):
 
     def get(self, request, book_id):
         """Redireciona para a URL correta do livro ou renderiza diretamente se o slug for numérico."""
+        is_staff = bool(request.user and request.user.is_authenticated and request.user.is_staff)
+        base_qs = Book.objects.all() if is_staff else Book.objects.published()
+
         # 1. Tentar buscar por ID primeiro
-        book_by_id = Book.objects.filter(id=book_id).first()
+        book_by_id = base_qs.filter(id=book_id).first()
         if book_by_id:
             # Se o slug for um número correspondente ao ID, mostramos diretamente
             # para evitar loops de redirecionamento infinitos.
@@ -33,7 +36,7 @@ class BookRedirectView(View):
 
         # 2. Se não existir o ID, verificar se existe algum livro cujo SLUG seja exatamente o número 'book_id'
         # (caso de livros cujo título/slug é um número, como "1984")
-        book_by_slug = Book.objects.filter(slug=str(book_id)).first()
+        book_by_slug = base_qs.filter(slug=str(book_id)).first()
         if book_by_slug:
             # Despachamos diretamente para a BookDetailView sem redirecionar, evitando loop infinito
             from core.views.book_detail_view import BookDetailView

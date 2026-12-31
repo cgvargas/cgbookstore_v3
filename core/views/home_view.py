@@ -103,8 +103,8 @@ class HomeView(TemplateView):
         
         if featured_author_settings and featured_author_settings.author:
             author = featured_author_settings.author
-            # Buscar todos os IDs de livros do autor (query leve, sem join)
-            author_book_ids = list(Book.objects.filter(
+            # Buscar todos os IDs de livros publicados do autor (query leve, sem join)
+            author_book_ids = list(Book.objects.published().filter(
                 author=author
             ).values_list('id', flat=True))
             
@@ -113,7 +113,7 @@ class HomeView(TemplateView):
                 author_book_ids = random.sample(author_book_ids, 12)
             
             # Buscar apenas os livros selecionados com dados completos
-            featured_author_books = list(Book.objects.filter(
+            featured_author_books = list(Book.objects.published().filter(
                 id__in=author_book_ids
             ).select_related('author', 'category'))
             
@@ -191,10 +191,10 @@ class HomeView(TemplateView):
         articles_map = {}
 
         if book_ids:
-            # Otimização: usar only() para carregar apenas campos necessários
-            books = Book.objects.filter(id__in=book_ids).select_related('category', 'author').only(
+            # Otimização: usar only() para carregar apenas campos necessários (somente livros publicados)
+            books = Book.objects.published().filter(id__in=book_ids).select_related('category', 'author').only(
                 'id', 'title', 'slug', 'publisher', 'description', 'cover_image', 'average_rating',
-                'category__name', 'author__name', 'author__slug'
+                'status_publicacao', 'category__name', 'author__name', 'author__slug'
             )
             books_map = {book.id: book for book in books}
 

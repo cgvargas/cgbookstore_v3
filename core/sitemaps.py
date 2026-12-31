@@ -31,7 +31,7 @@ class BookSitemap(Sitemap):
     priority = 0.9
 
     def items(self):
-        return Book.objects.filter(active=True)
+        return Book.objects.published()
 
     def lastmod(self, obj):
         return getattr(obj, 'updated_at', None) or getattr(obj, 'created_at', None)

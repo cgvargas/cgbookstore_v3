@@ -200,7 +200,7 @@ class SimpleRecommendationEngine:
 
         # Buscar livros similares (mesma categoria OU mesmo autor)
         # FILTRO DIRETO: apenas livros com capa válida
-        similar_books = Book.objects.filter(
+        similar_books = Book.objects.published().filter(
             Q(category_id__in=categories_weighted.keys()) |
             Q(author_id__in=authors_weighted.keys())
         ).exclude(
@@ -280,7 +280,7 @@ class SimpleRecommendationEngine:
 
         # Buscar os objetos Book
         book_ids = [b['book_id'] for b in recommended_books]
-        books = Book.objects.filter(
+        books = Book.objects.published().filter(
             id__in=book_ids
         ).filter(
             # CRITICAL: Filtro de capa direto na query
@@ -328,7 +328,7 @@ class SimpleRecommendationEngine:
         for title in CLASSIC_BOOKS_TITLES:
             classic_query |= Q(title__icontains=title)
         
-        classics = list(Book.objects.filter(
+        classics = list(Book.objects.published().filter(
             classic_query
         ).filter(
             # CRITICAL: Apenas livros com capa válida
@@ -372,7 +372,7 @@ class SimpleRecommendationEngine:
         )
 
         book_ids = [p['book'] for p in popular if p['book'] not in recommended_ids]
-        popular_books = list(Book.objects.filter(
+        popular_books = list(Book.objects.published().filter(
             id__in=book_ids
         ).filter(
             Q(cover_image__isnull=False) & ~Q(cover_image='')

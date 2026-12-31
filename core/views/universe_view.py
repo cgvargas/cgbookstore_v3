@@ -91,8 +91,8 @@ class LiteraryUniverseView(DetailView):
         
         logger.info(f"[UNIVERSE:{universe.slug}] Cache MISS - construindo contexto...")
         
-        # === LIVROS DO UNIVERSO (M2M + Autores) ===
-        author_books = list(universe.get_all_books())
+        # === LIVROS DO UNIVERSO (M2M + Autores, apenas publicados) ===
+        author_books = [book for book in universe.get_all_books() if book.is_published]
         
         # === AUTORES (Principal + Adicionais) ===
         authors_list = list(universe.get_all_authors())

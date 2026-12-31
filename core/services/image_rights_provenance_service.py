@@ -439,3 +439,170 @@ class ImageRightsProvenanceService:
             source=source,
             is_ai_generated=False,
         )
+
+    @classmethod
+    def _infer_provider_from_url(cls, clean_source_url: str) -> str:
+        """Infere provedor técnico a partir da URL sanitizada sem presumir licença."""
+        url_lower = (clean_source_url or '').lower()
+        if any(dom in url_lower for dom in ('amazon.', 'media-amazon.', 'ssl-images-amazon.')):
+            return cls.PROVIDER_AMAZON
+        if 'books.google' in url_lower or 'googleusercontent.com' in url_lower:
+            return cls.PROVIDER_GOOGLE_BOOKS
+        if 'openlibrary.org' in url_lower:
+            return cls.PROVIDER_OPEN_LIBRARY
+        if 'wikimedia.org' in url_lower:
+            return cls.PROVIDER_WIKIMEDIA
+        if 'gutenberg.org' in url_lower:
+            return cls.PROVIDER_PROJECT_GUTENBERG
+        if 'unsplash.com' in url_lower:
+            return cls.PROVIDER_UNSPLASH
+        return cls.PROVIDER_OTHER
+
+    @classmethod
+    @transaction.atomic
+    def sync_book_cover_provenance(
+        cls,
+        book: Any,
+        performed_by: Any = None,
+        source: str = 'admin',
+    ) -> Optional[ImageRightsRecord]:
+        """
+        Cria ou atualiza de forma idempotente o ImageRightsRecord quando um livro possui
+        cover_image e cover_license='pending' ('Pendente de Autorização').
+
+        Garantias:
+        - Usa cover_source_url como source_url técnica (sanitizada).
+        - Se já existir registro para cover_image do livro, atualiza sem duplicar.
+        - Mantém audit_status pendente ('pending') e NUNCA marca como autorizado/regularizado automaticamente.
+        - Preserva registros já auditados manualmente (regularized, contested, restricted).
+        """
+        if not book or not getattr(book, 'pk', None):
+            return None
+
+        file_attr = getattr(book, 'cover_image', None)
+        if not file_attr or not getattr(file_attr, 'name', ''):
+            return None
+
+        if getattr(book, 'cover_license', '') != 'pending':
+            return None
+
+        ct = ContentType.objects.get_for_model(book)
+        clean_source_url = cls._sanitize_source_url(getattr(book, 'cover_source_url', '') or '')
+        inferred_provider = cls._infer_provider_from_url(clean_source_url)
+        image_file_name = file_attr.name
+
+        file_meta = {'checksum': '', 'width': None, 'height': None, 'size_kb': None}
+        try:
+            file_meta = ImageRightsRecord.extract_file_metadata(file_attr)
+        except Exception as exc:
+            logger.warning("Não foi possível extrair metadados da capa '%s': %s", image_file_name, exc)
+
+        display_dimensions = (
+            f"{file_meta['width']}x{file_meta['height']}px ({file_meta['size_kb']} KB)"
+            if file_meta.get('width')
+            else ''
+        )
+
+        record = ImageRightsRecord.objects.filter(
+            content_type=ct,
+            object_id=book.pk,
+            image_field_name='cover_image',
+        ).first()
+
+        now = timezone.now()
+        user_ref = performed_by if (performed_by and getattr(performed_by, 'is_authenticated', False)) else None
+
+        if not record:
+            record = ImageRightsRecord.objects.create(
+                content_type=ct,
+                object_id=book.pk,
+                image_field_name='cover_image',
+                work_title=(book.title or '')[:255],
+                image_file_name=image_file_name,
+                image_checksum=file_meta.get('checksum', ''),
+                image_width_px=file_meta.get('width'),
+                image_height_px=file_meta.get('height'),
+                file_size_kb=file_meta.get('size_kb'),
+                display_dimensions=display_dimensions,
+                provenance_provider=inferred_provider,
+                provenance_method='manual_upload',
+                provenance_imported_at=now,
+                is_auto_imported=True,
+                source_url=clean_source_url,
+                legal_basis='',
+                usage_purpose='review_debate',
+                audit_status='pending',
+                public_display_allowed=True,
+                usage_notes=(
+                    "Registro automático criado ao salvar livro com capa 'Pendente de Autorização'. "
+                    "Aguardando autorização documental da editora."
+                ),
+                created_by=user_ref,
+            )
+
+            ImageRightsHistoryService.log_event(
+                image_rights_record=record,
+                event_type='provenance_registered',
+                description=(
+                    "Registro de proveniência criado automaticamente ao salvar capa com licença "
+                    "'Pendente de Autorização'."
+                ),
+                performed_by=user_ref,
+                source=source,
+                new_value=f"Status: pending | URL: {clean_source_url or 'N/A'}",
+                metadata={'provider': inferred_provider, 'source_url': clean_source_url},
+            )
+            return record
+
+        update_fields = []
+        if image_file_name and record.image_file_name != image_file_name:
+            record.image_file_name = image_file_name
+            update_fields.append('image_file_name')
+
+        if file_meta.get('checksum') and record.image_checksum != file_meta['checksum']:
+            record.image_checksum = file_meta['checksum']
+            record.image_width_px = file_meta.get('width')
+            record.image_height_px = file_meta.get('height')
+            record.file_size_kb = file_meta.get('size_kb')
+            update_fields.extend(['image_checksum', 'image_width_px', 'image_height_px', 'file_size_kb'])
+            if display_dimensions:
+                record.display_dimensions = display_dimensions
+                update_fields.append('display_dimensions')
+
+        if not record.work_title and book.title:
+            record.work_title = book.title[:255]
+            update_fields.append('work_title')
+
+        if not record.provenance_provider and inferred_provider:
+            record.provenance_provider = inferred_provider
+            update_fields.append('provenance_provider')
+
+        if (
+            clean_source_url
+            and record.source_url != clean_source_url
+            and record.audit_status in ('not_audited', 'pending', 'under_review')
+        ):
+            record.source_url = clean_source_url
+            update_fields.append('source_url')
+
+        if record.audit_status == 'not_audited':
+            record.audit_status = 'pending'
+            update_fields.append('audit_status')
+
+        if update_fields:
+            record.provenance_imported_at = now
+            update_fields.append('provenance_imported_at')
+            record.save(update_fields=list(dict.fromkeys(update_fields)))
+            ImageRightsHistoryService.log_event(
+                image_rights_record=record,
+                event_type='provenance_updated',
+                description="Proveniência técnica da capa atualizada ao salvar livro.",
+                performed_by=user_ref,
+                source=source,
+                metadata={
+                    'updated_fields': list(dict.fromkeys(update_fields)),
+                    'source_url': record.source_url,
+                },
+            )
+
+        return record

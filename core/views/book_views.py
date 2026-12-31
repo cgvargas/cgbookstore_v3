@@ -3,7 +3,7 @@
 from django.views.generic import ListView
 from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
-from core.models import Book, Category, Section, SectionItem
+from core.models import Book, Category, Section, SectionItem, Serie
 
 
 class BookListView(ListView):
@@ -78,8 +78,15 @@ class BookListView(ListView):
     def get_queryset(self):
         """
         Retorna queryset filtrado e ordenado conforme parâmetros GET.
+        Exibe apenas livros publicados no catálogo público.
         """
-        queryset = Book.objects.select_related('author', 'category').all()
+        queryset = Book.objects.published().select_related('author', 'category', 'serie')
+
+        # ========== FILTRO: SÉRIE (serie) ==========
+        serie_slug = self.request.GET.get('serie', '').strip()
+        if serie_slug:
+            queryset = queryset.filter(serie__slug=serie_slug)
+            self._current_serie = Serie.objects.filter(slug=serie_slug).first()
 
         # ========== FILTRO: PRATELEIRA/SEÇÃO (shelf) ==========
         shelf = self.request.GET.get('shelf', '').strip()
@@ -146,22 +153,25 @@ class BookListView(ListView):
                 pass  # Ignora valores inválidos
 
         # ========== ORDENAÇÃO ==========
-        sort_by = self.request.GET.get('sort_by', '-created_at')
+        sort_by = self.request.GET.get('sort_by', '').strip()
 
-        # Mapeamento de opções de ordenação
-        sort_options = {
-            'newest': '-created_at',  # Mais recentes
-            'oldest': 'created_at',  # Mais antigos
-            'price_asc': 'price',  # Menor preço
-            'price_desc': '-price',  # Maior preço
-            'title_asc': 'title',  # A-Z
-            'title_desc': '-title',  # Z-A
-            'rating': '-average_rating',  # Melhor avaliação
-            'popular': '-average_rating',  # Populares / Mais vendidos (por rating)
-        }
+        if serie_slug and not sort_by:
+            queryset = queryset.order_by('ordem_serie', 'volume_serie', 'publication_date', 'title')
+        else:
+            # Mapeamento de opções de ordenação
+            sort_options = {
+                'newest': '-created_at',  # Mais recentes
+                'oldest': 'created_at',  # Mais antigos
+                'price_asc': 'price',  # Menor preço
+                'price_desc': '-price',  # Maior preço
+                'title_asc': 'title',  # A-Z
+                'title_desc': '-title',  # Z-A
+                'rating': '-average_rating',  # Melhor avaliação
+                'popular': '-average_rating',  # Populares / Mais vendidos (por rating)
+            }
 
-        # Aplica ordenação (padrão: mais recentes)
-        queryset = queryset.order_by(sort_options.get(sort_by, '-created_at'))
+            # Aplica ordenação (padrão: mais recentes)
+            queryset = queryset.order_by(sort_options.get(sort_by or 'newest', '-created_at'))
 
         return queryset
 
@@ -184,6 +194,13 @@ class BookListView(ListView):
         context['current_sort'] = self.request.GET.get('sort_by', 'newest')
         context['current_shelf'] = self.request.GET.get('shelf', '')
         context['current_author'] = self.request.GET.get('author', '')
+        context['current_serie'] = self.request.GET.get('serie', '')
+        context['serie_obj'] = getattr(self, '_current_serie', None)
+        if context['current_serie'] and not context['serie_obj']:
+            context['serie_obj'] = Serie.objects.filter(slug=context['current_serie']).first()
+        context['all_series'] = Serie.objects.filter(
+            books__status_publicacao='published'
+        ).distinct().order_by('name')
 
         # Gamificação: Atribui 5 XP por exploração de categorias (limite de 1 vez por categoria a cada 24 horas)
         current_categories = context['current_categories']
@@ -243,6 +260,7 @@ class BookListView(ListView):
             context['current_sort'] != 'newest',
             context['current_shelf'],
             context['current_author'],
+            context['current_serie'],
         ])
 
         return context

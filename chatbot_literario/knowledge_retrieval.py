@@ -45,7 +45,7 @@ class KnowledgeRetrieval:
             Lista de dicionários com dados estruturados dos livros
         """
         try:
-            books = Book.objects.filter(
+            books = Book.objects.published().filter(
                 Q(title__icontains=title) | Q(subtitle__icontains=title)
             ).select_related('author', 'category')[:limit]
 
@@ -66,7 +66,7 @@ class KnowledgeRetrieval:
             Lista de dicionários com dados estruturados dos livros
         """
         try:
-            books = Book.objects.filter(
+            books = Book.objects.published().filter(
                 author__name__icontains=author_name
             ).select_related('author', 'category')[:limit]
 
@@ -87,7 +87,7 @@ class KnowledgeRetrieval:
             Lista de dicionários com dados estruturados dos livros
         """
         try:
-            books = Book.objects.filter(
+            books = Book.objects.published().filter(
                 category__name__icontains=category_name
             ).select_related('author', 'category')[:limit]
 
@@ -107,7 +107,7 @@ class KnowledgeRetrieval:
             Dicionário com dados do livro ou None se não encontrado
         """
         try:
-            book = Book.objects.select_related('author', 'category').get(
+            book = Book.objects.published().select_related('author', 'category').get(
                 title__iexact=title
             )
             return self._serialize_book(book)

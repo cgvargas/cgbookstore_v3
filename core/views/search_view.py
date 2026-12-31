@@ -23,6 +23,9 @@ class SearchView(ListView):
             Q(title__icontains=query) |
             Q(subtitle__icontains=query) |
             Q(author__name__icontains=query) |
+            Q(co_authors__name__icontains=query) |
+            Q(tradutor__icontains=query) |
+            Q(serie__name__icontains=query) |
             Q(category__name__icontains=query) |
             Q(isbn__icontains=query)
         )
@@ -35,6 +38,9 @@ class SearchView(ListView):
                     Q(title__icontains=w) |
                     Q(subtitle__icontains=w) |
                     Q(author__name__icontains=w) |
+                    Q(co_authors__name__icontains=w) |
+                    Q(tradutor__icontains=w) |
+                    Q(serie__name__icontains=w) |
                     Q(category__name__icontains=w) |
                     Q(isbn__icontains=w)
                 )
@@ -42,7 +48,7 @@ class SearchView(ListView):
         else:
             filter_q = basic_q
 
-        return Book.objects.filter(filter_q).distinct()
+        return Book.objects.published().filter(filter_q).select_related('author', 'category', 'serie').distinct()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

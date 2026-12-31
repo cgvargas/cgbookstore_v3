@@ -340,21 +340,24 @@ class BookRecommendationServiceTest(TestCase):
             author=self.author, 
             category=self.category,
             cover_image="covers/1984.jpg",
-            publication_date=datetime.date(1949, 6, 8)
+            publication_date=datetime.date(1949, 6, 8),
+            status_publicacao="published",
         )
         self.book_same_author = Book.objects.create(
             title="A Revolução dos Bichos", 
             author=self.author, 
             category=self.category,
             cover_image="covers/animals.jpg",
-            publication_date=datetime.date(1945, 8, 17)
+            publication_date=datetime.date(1945, 8, 17),
+            status_publicacao="published",
         )
         self.book_same_cat = Book.objects.create(
             title="Fahrenheit 451", 
             author=Author.objects.create(name="Ray Bradbury"), 
             category=self.category,
             cover_image="covers/451.jpg",
-            publication_date=datetime.date(1953, 10, 19)
+            publication_date=datetime.date(1953, 10, 19),
+            status_publicacao="published",
         )
 
     def test_author_recommendations(self):
@@ -429,7 +432,7 @@ class GamificationIntegrationsTest(TestCase):
 
         self.author = Author.objects.create(name="J.K. Rowling", slug="jk-rowling")
         self.category = Category.objects.create(name="Magia", slug="magia")
-        self.book = Book.objects.create(title="Harry Potter", author=self.author, category=self.category, slug="harry-potter", publication_date=datetime.date(1997, 6, 26))
+        self.book = Book.objects.create(title="Harry Potter", author=self.author, category=self.category, slug="harry-potter", publication_date=datetime.date(1997, 6, 26), status_publicacao="published")
 
     def test_author_detail_xp_gain(self):
         self.client.login(username="gameread", password="password")
@@ -477,7 +480,8 @@ class BookRedirectViewRoutingTest(TestCase):
             author=self.author,
             category=self.category,
             slug="1984",
-            publication_date=datetime.date(1949, 6, 8)
+            publication_date=datetime.date(1949, 6, 8),
+            status_publicacao="published",
         )
 
     def test_redirect_view_with_numeric_slug(self):
@@ -495,7 +499,8 @@ class BookRedirectViewRoutingTest(TestCase):
             author=self.author,
             category=self.category,
             slug="harry-potter",
-            publication_date=datetime.date(1997, 6, 26)
+            publication_date=datetime.date(1997, 6, 26),
+            status_publicacao="published",
         )
         url = reverse('core:book_detail_by_id', kwargs={'book_id': book_hp.id})
         response = self.client.get(url)
