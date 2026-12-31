@@ -72,13 +72,14 @@ def dashboard_view(request):
     user_ranking = MonthlyRanking.get_or_create_current(user)
     MonthlyRanking.recalculate_positions(current_month, current_year)
     user_ranking.refresh_from_db()
-    ranking_position = user_ranking.rank_position
+    ranking_position = user_ranking.rank_position if user_ranking.rank_position > 0 else None
     monthly_xp = user_ranking.total_xp
 
-    # Top 5 do ranking mensal
+    # Top 5 do ranking mensal (apenas contas ranqueadas com atividade no período)
     top_5_ranking = MonthlyRanking.objects.filter(
         month=current_month,
-        year=current_year
+        year=current_year,
+        rank_position__gt=0
     ).select_related('user', 'user__profile').order_by('rank_position')[:5]
 
     # Multiplicadores ativos
@@ -412,11 +413,13 @@ def monthly_ranking_view(request):
         MonthlyRanking.get_or_create_current(user)
         MonthlyRanking.recalculate_positions(month, year)
 
-    # Query do ranking
-    rankings = MonthlyRanking.objects.filter(
+    # Query do ranking (apenas contas ranqueadas com XP/atividade no período)
+    active_rankings_qs = MonthlyRanking.objects.filter(
         year=year,
-        month=month
-    ).select_related('user', 'user__profile').order_by('rank_position')[:100]
+        month=month,
+        rank_position__gt=0
+    )
+    rankings = active_rankings_qs.select_related('user', 'user__profile').order_by('rank_position')[:100]
 
     # Posição do usuário
     try:
@@ -425,22 +428,22 @@ def monthly_ranking_view(request):
             year=year,
             month=month
         )
-        user_position = user_ranking.rank_position
-        user_in_top_100 = user_position <= 100
+        user_position = user_ranking.rank_position if user_ranking.rank_position > 0 else None
+        user_in_top_100 = bool(user_position and user_position <= 100)
     except MonthlyRanking.DoesNotExist:
         user_ranking = None
         user_position = None
         user_in_top_100 = False
 
     # Estatísticas do ranking
-    total_participants = MonthlyRanking.objects.filter(year=year, month=month).count()
+    total_participants = active_rankings_qs.count()
 
     if rankings.exists():
         top_xp = rankings.first().total_xp
-        avg_xp = MonthlyRanking.objects.filter(year=year, month=month).aggregate(
+        avg_xp = active_rankings_qs.aggregate(
             avg=Avg('total_xp')
         )['avg'] or 0
-        avg_books = MonthlyRanking.objects.filter(year=year, month=month).aggregate(
+        avg_books = active_rankings_qs.aggregate(
             avg=Avg('books_read')
         )['avg'] or 0
     else:
@@ -570,8 +573,8 @@ def user_profile_stats(request):
     # longest_streak não está armazenado no modelo — exibimos o streak atual
     longest_streak = profile.streak_days
 
-    # Ranking histórico — Min encontra a MENOR posição (= melhor colocação)
-    best_position = MonthlyRanking.objects.filter(user=user).aggregate(
+    # Ranking histórico — Min encontra a MENOR posição (> 0 = ranqueado)
+    best_position = MonthlyRanking.objects.filter(user=user, rank_position__gt=0).aggregate(
         best=Min('rank_position')
     )['best'] or None
 

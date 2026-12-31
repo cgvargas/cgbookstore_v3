@@ -35,10 +35,10 @@
         <div class="row align-items-center">
             <div class="col-md-3 text-center">
                 {% if author.photo_url %}
-                    <img src="{{ author.photo_url }}" class="img-fluid rounded-circle shadow" alt="{{ author }}" style="max-width: 200px; width: 100%; height: 200px; object-fit: cover;">
+                    <img src="{{ author.photo_url }}" class="img-fluid rounded-circle shadow" alt="{{ author }}" style="width: min(200px, 100%); aspect-ratio: 1 / 1; height: auto; object-fit: cover; object-position: center; flex-shrink: 0;">
                 {% else %}
                     <div class="bg-primary text-white rounded-circle mx-auto shadow d-flex align-items-center justify-content-center"
-                         style="width: 200px; height: 200px;">
+                         style="width: min(200px, 100%); aspect-ratio: 1 / 1;">
                         <i class="bi bi-person-circle" style="font-size: 6rem;"></i>
                     </div>
                 {% endif %}

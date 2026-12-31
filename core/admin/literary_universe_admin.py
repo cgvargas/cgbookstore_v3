@@ -492,13 +492,24 @@ class UniverseBannerAdmin(admin.ModelAdmin):
     )
     
     def banner_preview(self, obj):
-        """Preview do banner."""
-        if obj.image:
-            return format_html(
-                '<img src="{}" style="max-width: 100px; max-height: 50px; border-radius: 4px;">',
-                obj.image.url
-            )
-        return '—'
+        """Preview do banner com fallback para placeholder claro."""
+        if obj.image and getattr(obj.image, 'name', ''):
+            try:
+                image_url = obj.image.url
+            except Exception:
+                image_url = None
+            if image_url:
+                return format_html(
+                    '<img src="{}" alt="{}" style="width: 120px; height: 50px; object-fit: cover; border-radius: 6px; background: #1e293b; display: block;" '
+                    'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';">'
+                    '<span style="display: none; align-items: center; justify-content: center; width: 120px; height: 50px; border-radius: 6px; background: #1e293b; border: 1px dashed #64748b; color: #cbd5e1; font-size: 11px; font-weight: 600;">🖼️ Indisponível</span>',
+                    image_url,
+                    obj.title,
+                )
+        return format_html(
+            '<span style="display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 50px; border-radius: 6px; background: #1e293b; border: 1px dashed #64748b; color: #cbd5e1; font-size: 11px; font-weight: 600;">🖼️ {}</span>',
+            'Sem imagem',
+        )
     banner_preview.short_description = 'Preview'
     
     def visibility_status(self, obj):

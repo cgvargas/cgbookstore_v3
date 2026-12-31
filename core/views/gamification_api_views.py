@@ -553,11 +553,13 @@ def get_monthly_ranking(request):
         MonthlyRanking.get_or_create_current(user)
         MonthlyRanking.recalculate_positions(month, year)
 
-    # Query do ranking
-    rankings = MonthlyRanking.objects.filter(
+    # Query do ranking (apenas contas ranqueadas com XP/atividade no período)
+    active_rankings_qs = MonthlyRanking.objects.filter(
         year=year,
-        month=month
-    ).select_related('user', 'user__profile').order_by('rank_position')[:limit]
+        month=month,
+        rank_position__gt=0
+    )
+    rankings = active_rankings_qs.select_related('user', 'user__profile').order_by('rank_position')[:limit]
 
     # Preparar dados
     ranking_data = []
@@ -581,18 +583,18 @@ def get_monthly_ranking(request):
             year=year,
             month=month
         )
-        user_position = user_ranking.rank_position
-        user_in_list = user_position <= limit
+        user_position = user_ranking.rank_position if user_ranking.rank_position > 0 else None
+        user_in_list = bool(user_position and user_position <= limit)
     except MonthlyRanking.DoesNotExist:
         user_position = None
         user_in_list = False
 
     # Estatísticas
-    total_participants = MonthlyRanking.objects.filter(year=year, month=month).count()
+    total_participants = active_rankings_qs.count()
 
     if rankings.exists():
         top_xp = rankings.first().total_xp
-        avg_xp = MonthlyRanking.objects.filter(year=year, month=month).aggregate(
+        avg_xp = active_rankings_qs.aggregate(
             avg=Avg('total_xp')
         )['avg'] or 0
     else:
@@ -755,7 +757,7 @@ def get_user_stats(request):
     MonthlyRanking.recalculate_positions(now.month, now.year)
     user_ranking.refresh_from_db()
     
-    current_position = user_ranking.rank_position
+    current_position = user_ranking.rank_position if user_ranking.rank_position > 0 else None
     monthly_xp = user_ranking.total_xp
 
     best_position = MonthlyRanking.objects.filter(user=user, rank_position__gt=0).order_by('rank_position').first()

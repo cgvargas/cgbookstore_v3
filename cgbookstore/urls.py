@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import RedirectView
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -63,6 +64,13 @@ urlpatterns = [
 
     # Ferramentas administrativas (sem necessidade de Shell)
     path('admin-tools/', include('core.urls_admin_tools', namespace='admin_tools')),
+
+    # Redirecionamento 301 de rota legada da biblioteca
+    path(
+        'accounts/minha-biblioteca/',
+        RedirectView.as_view(pattern_name='core:library', permanent=True, query_string=True),
+        name='legacy_minha_biblioteca_redirect',
+    ),
 
     # Django-allauth URLs (ANTES de accounts/)
     path('accounts/', include('allauth.urls')),

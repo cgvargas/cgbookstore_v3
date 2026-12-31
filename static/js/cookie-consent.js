@@ -10,6 +10,7 @@
     'use strict';
 
     const CONSENT_COOKIE_NAME = 'cgbookstore_cookie_consent';
+    const CONSENT_STORAGE_KEY = 'cgbookstore_cookie_consent';
     const CONSENT_EXPIRY_DAYS = 365;
 
     // Tipos de cookies
@@ -34,32 +35,81 @@
         }
     };
 
-    /**
-     * Obtém o consentimento salvo
-     */
-    function getConsent() {
-        const consent = getCookie(CONSENT_COOKIE_NAME);
-        if (consent) {
-            try {
-                return JSON.parse(consent);
-            } catch (e) {
+    function parseConsentData(raw) {
+        if (!raw) return null;
+        try {
+            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (!parsed || typeof parsed !== 'object' || !parsed.preferences) {
                 return null;
             }
+            if (parsed.timestamp) {
+                const ageMs = Date.now() - new Date(parsed.timestamp).getTime();
+                if (!Number.isNaN(ageMs) && ageMs > CONSENT_EXPIRY_DAYS * 24 * 60 * 60 * 1000) {
+                    return null;
+                }
+            }
+            return parsed;
+        } catch (e) {
+            return null;
         }
+    }
+
+    function getLocalStorageConsent() {
+        try {
+            if (!window.localStorage) return null;
+            return parseConsentData(window.localStorage.getItem(CONSENT_STORAGE_KEY));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function setLocalStorageConsent(consent) {
+        try {
+            if (window.localStorage) {
+                window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
+            }
+        } catch (e) {
+            // Ignorar se localStorage estiver bloqueado (modo privado estrito)
+        }
+    }
+
+    /**
+     * Obtém o consentimento salvo (cookie ou localStorage)
+     */
+    function getConsent() {
+        const cookieConsent = parseConsentData(getCookie(CONSENT_COOKIE_NAME));
+        if (cookieConsent) {
+            setLocalStorageConsent(cookieConsent);
+            return cookieConsent;
+        }
+
+        const localConsent = getLocalStorageConsent();
+        if (localConsent) {
+            setCookie(CONSENT_COOKIE_NAME, JSON.stringify(localConsent), CONSENT_EXPIRY_DAYS);
+            return localConsent;
+        }
+
         return null;
     }
 
     /**
-     * Salva o consentimento
+     * Salva o consentimento em cookie e localStorage
      */
     function saveConsent(preferences) {
+        const normalizedPreferences = {
+            essential: true,
+            preferences: Boolean(preferences && preferences.preferences),
+            analytics: Boolean(preferences && preferences.analytics)
+        };
         const consent = {
+            version: 1,
             timestamp: new Date().toISOString(),
-            preferences: preferences
+            preferences: normalizedPreferences
         };
         setCookie(CONSENT_COOKIE_NAME, JSON.stringify(consent), CONSENT_EXPIRY_DAYS);
+        setLocalStorageConsent(consent);
         hideBanner();
-        applyConsent(preferences);
+        applyConsent(normalizedPreferences);
     }
 
     /**
@@ -120,8 +170,14 @@
      * Mostra o banner de cookies
      */
     function showBanner() {
+        if (getConsent()) {
+            hideBanner();
+            return;
+        }
         const banner = document.getElementById('cookie-consent-banner');
         if (banner) {
+            banner.removeAttribute('hidden');
+            banner.style.display = '';
             banner.classList.add('show');
             document.body.style.paddingBottom = banner.offsetHeight + 'px';
         }
@@ -134,6 +190,8 @@
         const banner = document.getElementById('cookie-consent-banner');
         if (banner) {
             banner.classList.remove('show');
+            banner.setAttribute('hidden', 'hidden');
+            banner.style.display = 'none';
             document.body.style.paddingBottom = '0';
         }
     }
@@ -172,9 +230,10 @@
     function setCookie(name, value, days) {
         const expires = new Date();
         expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+        const secureFlag = (window.location && window.location.protocol === 'https:') ? ';Secure' : '';
         document.cookie = name + '=' + encodeURIComponent(value) +
             ';expires=' + expires.toUTCString() +
-            ';path=/;SameSite=Lax';
+            ';path=/;SameSite=Lax' + secureFlag;
     }
 
     function getCookie(name) {
@@ -199,8 +258,13 @@
     function init() {
         const consent = getConsent();
 
-        // Se não há consentimento, mostrar banner
-        if (!consent) {
+        if (consent) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', hideBanner);
+            } else {
+                hideBanner();
+            }
+        } else {
             // Aguardar DOM estar pronto
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', showBanner);

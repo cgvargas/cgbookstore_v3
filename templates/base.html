@@ -491,10 +491,10 @@
             <a href="{% url 'core:library' %}" class="d-lg-none text-decoration-none me-2 mobile-user-avatar">
                 {% if user.profile.has_avatar %}
                 <img src="{{ user.profile.cached_avatar_url }}" alt="{{ user.username }}"
-                    class="rounded-circle user-avatar-img" style="width: 32px; height: 32px; object-fit: cover;">
+                    class="rounded-circle user-avatar-img" style="width: 32px; height: 32px; aspect-ratio: 1 / 1; flex-shrink: 0; object-fit: cover;">
                 {% else %}
                 <div class="rounded-circle d-flex align-items-center justify-content-center user-avatar-placeholder"
-                    style="width: 32px; height: 32px; background-color: #6c757d; color: white; font-size: 14px; font-weight: bold;">
+                    style="width: 32px; height: 32px; aspect-ratio: 1 / 1; flex-shrink: 0; background-color: #6c757d; color: white; font-size: 14px; font-weight: bold;">
                     {{ user.username|first|upper }}
                 </div>
                 {% endif %}
@@ -653,10 +653,10 @@
                             {% if user.profile.has_avatar %}
                             <img src="{{ user.profile.cached_avatar_url }}" alt="{{ user.username }}"
                                 class="rounded-circle me-2 user-avatar-img"
-                                style="width: 32px; height: 32px; object-fit: cover;">
+                                style="width: 32px; height: 32px; aspect-ratio: 1 / 1; flex-shrink: 0; object-fit: cover;">
                             {% else %}
                             <div class="rounded-circle me-2 d-flex align-items-center justify-content-center user-avatar-placeholder"
-                                style="width: 32px; height: 32px; background-color: #6c757d; color: white; font-size: 14px; font-weight: bold;">
+                                style="width: 32px; height: 32px; aspect-ratio: 1 / 1; flex-shrink: 0; background-color: #6c757d; color: white; font-size: 14px; font-weight: bold;">
                                 {{ user.username|first|upper }}
                             </div>
                             {% endif %}
@@ -1154,7 +1154,7 @@
     <script src="{% static 'js/gamification.js' %}?v=1.1" defer></script>
 
     <!-- Cookie Consent Manager - LGPD -->
-    <script src="{% static 'js/cookie-consent.js' %}?v=1.0" defer></script>
+    <script src="{% static 'js/cookie-consent.js' %}?v=1.1" defer></script>
 
     <!-- Global Fix: Prevenir que modais fiquem presos em stacking contexts (ex: direitos de imagem) -->
     <script>

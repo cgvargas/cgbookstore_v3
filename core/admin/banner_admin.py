@@ -136,19 +136,67 @@ class BannerAdmin(admin.ModelAdmin):
         })
     )
 
+    def _get_media_url(self, field_file):
+        """Retorna a URL segura de um campo de mídia ou None se indisponível."""
+        if not field_file or not getattr(field_file, 'name', ''):
+            return None
+        try:
+            return field_file.url
+        except Exception:
+            return None
+
+    def _placeholder_html(self, label="Sem imagem"):
+        """Placeholder visual claro para banners sem mídia ou com falha de carregamento."""
+        return format_html(
+            '<span style="display: inline-flex; align-items: center; justify-content: center; '
+            'width: 150px; height: 60px; border-radius: 8px; background: #1e293b; '
+            'border: 1px dashed #64748b; color: #cbd5e1; font-size: 11px; font-weight: 600; '
+            'text-align: center; padding: 4px 8px;">🖼️ {}</span>',
+            label,
+        )
+
     def image_preview(self, obj):
-        """Preview da mídia do banner."""
-        if obj.video_file:
+        """Preview da mídia do banner com fallback para placeholder claro."""
+        image_url = self._get_media_url(obj.image)
+        video_url = self._get_media_url(obj.video_file)
+
+        if video_url and image_url:
             return format_html(
-                '<video src="{}" style="max-height: 100px; max-width: 300px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" muted autoplay loop></video>',
-                obj.video_file.url
+                '<div style="position: relative; display: inline-block; width: 150px; height: 60px; '
+                'border-radius: 8px; overflow: hidden; background: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">'
+                '<img src="{}" alt="{}" style="width: 150px; height: 60px; object-fit: cover; display: block;" '
+                'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';" />'
+                '<span style="display: none; align-items: center; justify-content: center; width: 150px; height: 60px; '
+                'color: #cbd5e1; font-size: 11px; font-weight: 600;">🎬 Vídeo MP4</span>'
+                '<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(15,23,42,0.82); '
+                'color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px;">▶ Vídeo</span>'
+                '</div>',
+                image_url,
+                obj.title,
             )
-        elif obj.image:
+        if video_url:
             return format_html(
-                '<img src="{}" style="max-height: 100px; max-width: 300px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" />',
-                obj.image.url
+                '<div style="position: relative; display: inline-block; width: 150px; height: 60px; '
+                'border-radius: 8px; overflow: hidden; background: #0f172a; border: 1px solid #334155;">'
+                '<video src="{}" preload="metadata" muted loop '
+                'style="width: 150px; height: 60px; object-fit: cover; display: block;"></video>'
+                '<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(15,23,42,0.85); '
+                'color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px;">▶ Vídeo</span>'
+                '</div>',
+                video_url,
             )
-        return "Sem mídia"
+        if image_url:
+            return format_html(
+                '<img src="{}" alt="{}" style="width: 150px; height: 60px; object-fit: cover; '
+                'border-radius: 8px; background: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.12); display: block;" '
+                'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';" />'
+                '<span style="display: none; align-items: center; justify-content: center; '
+                'width: 150px; height: 60px; border-radius: 8px; background: #1e293b; '
+                'border: 1px dashed #64748b; color: #cbd5e1; font-size: 11px; font-weight: 600;">🖼️ Indisponível</span>',
+                image_url,
+                obj.title,
+            )
+        return self._placeholder_html("Sem imagem")
 
     image_preview.short_description = "Preview"
 

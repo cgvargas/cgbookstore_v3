@@ -319,7 +319,11 @@ class Badge(models.Model):
                     year=today.year
                 )
 
-                if ranking.rank_position > position:
+                if (
+                    ranking.rank_position <= 0
+                    or ranking.rank_position > position
+                    or not ranking.is_eligible_for_ranking()
+                ):
                     return False
             except MonthlyRanking.DoesNotExist:
                 return False

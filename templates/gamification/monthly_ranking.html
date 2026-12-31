@@ -104,9 +104,13 @@
         {% endfor %}
     </div>
 
-    {% if user_ranking and not user_in_top_100 %}
+    {% if user_ranking and user_position and not user_in_top_100 %}
     <div class="alert alert-info mt-4">
         <strong>Sua Posição:</strong> #{{ user_position }} • {{ user_ranking.total_xp }} XP • {{ user_ranking.books_read }} livros
+    </div>
+    {% elif user_ranking and not user_position %}
+    <div class="alert alert-secondary mt-4">
+        Você ainda não entrou no ranking deste mês. Ganhe XP ou registre sua atividade de leitura para participar!
     </div>
     {% endif %}
 </div>

@@ -245,16 +245,33 @@ class MonthlyRanking(models.Model):
 
         return ranking
 
+    def is_eligible_for_ranking(self):
+        """Retorna True apenas quando há XP ou atividade positiva no mês."""
+        return self.total_score > 0 and (
+            self.total_xp > 0
+            or self.books_read > 0
+            or self.pages_read > 0
+            or self.reviews_written > 0
+            or self.achievements_earned > 0
+        )
+
     @classmethod
     def recalculate_positions(cls, month, year):
         """
         Recalcula as posições de ranking de todos os usuários para um mês/ano
         baseado na pontuação total atual (sem atualizar estatísticas de outros usuários).
+        Contas zeradas (0 XP / sem atividade no período) ficam com rank_position = 0.
         """
-        rankings = cls.objects.filter(month=month, year=year).order_by('-total_score', 'user__username')
-        for position, ranking in enumerate(rankings, start=1):
-            if ranking.rank_position != position:
-                ranking.rank_position = position
+        rankings = cls.objects.filter(month=month, year=year).order_by('-total_score', '-total_xp', 'user__username')
+        position = 1
+        for ranking in rankings:
+            if ranking.is_eligible_for_ranking():
+                new_pos = position
+                position += 1
+            else:
+                new_pos = 0
+            if ranking.rank_position != new_pos:
+                ranking.rank_position = new_pos
                 ranking.save(update_fields=['rank_position'])
 
     @classmethod
@@ -283,12 +300,7 @@ class MonthlyRanking(models.Model):
         for ranking in rankings:
             ranking.update_statistics()
 
-        # Recalcular posições
-        rankings = rankings.order_by('-total_score', 'user__username')
-
-        for position, ranking in enumerate(rankings, start=1):
-            ranking.rank_position = position
-            ranking.save()
+        cls.recalculate_positions(month, year)
 
         return rankings.count()
 
