@@ -247,7 +247,24 @@ class AdminPermissionsRegressionTest(TestCase):
             ).status_code,
             403,
         )
-        self.assertEqual(client.get(reverse('copyright_batch_review_groups')).status_code, 200)
+        self.assertEqual(client.get(reverse('copyright_batch_review_groups')).status_code, 403)
+        self.assertEqual(client.get(reverse('copyright_audit_dashboard')).status_code, 403)
+        self.assertEqual(client.get(reverse('copyright_audit_queue')).status_code, 403)
+        self.assertEqual(client.get(reverse('copyright_compliance_map')).status_code, 403)
+        self.assertEqual(client.get(reverse('admin_tools:reports_dashboard')).status_code, 403)
+        self.assertEqual(client.get(reverse('admin:google_books_search')).status_code, 403)
+
+        # Os botões desses recursos não devem aparecer no dashboard nem no nav-global
+        dash_html = client.get('/admin/').content.decode('utf-8')
+        for hidden_url in (
+            reverse('copyright_compliance_map'),
+            reverse('copyright_audit_queue'),
+            reverse('copyright_audit_dashboard'),
+            reverse('admin_tools:reports_dashboard'),
+            reverse('admin:google_books_search'),
+        ):
+            self.assertNotIn(hidden_url, dash_html, f'Botão oculto vazou no dashboard: {hidden_url}')
+
         self.assertEqual(
             client.post(reverse('copyright_batch_review_apply', args=['any'])).status_code,
             403,
@@ -282,11 +299,13 @@ class AdminPermissionsRegressionTest(TestCase):
             '/admin/audit/image-copyright/compliance-map/',
             '/admin/audit/image-copyright/batch/',
             '/admin/product-analytics/',
+            reverse('admin_tools:reports_dashboard'),
             reverse('admin_tools:export_finance_markdown'),
             reverse('admin_tools:export_videos_csv'),
             reverse('admin_tools:health_check'),
             reverse('admin_tools:setup_initial_data'),
             reverse('admin_tools:redis_test'),
+            reverse('admin:google_books_search'),
         ]
         for url in forbidden_403_urls:
             resp = client.get(url)

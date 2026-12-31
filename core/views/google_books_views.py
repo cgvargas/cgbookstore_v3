@@ -12,7 +12,7 @@ from core.models import Book, Author, Category
 from django.utils.text import slugify
 
 
-@staff_permission_required('core.add_book')
+@staff_permission_required(superuser_only=True)
 def google_books_search(request):
     """
     View para buscar livros no Google Books.
@@ -102,7 +102,7 @@ def google_books_search(request):
     return render(request, 'admin/core/book/google_books_search.html', context)
 
 
-@staff_permission_required('core.add_book')
+@staff_permission_required(superuser_only=True)
 def google_books_import(request, google_book_id):
     """
     View para importar um livro do Google Books.

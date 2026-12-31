@@ -188,26 +188,16 @@ def get_events_module_data():
 # VIEWS PRINCIPAIS
 # ============================================
 
-@staff_member_required
+@staff_permission_required(superuser_only=True)
 def reports_dashboard(request):
     """Dashboard principal de relatórios."""
-    user = request.user
-    can_books = user_can_view_model(user, 'core', 'book')
-    can_authors = user_can_view_model(user, 'core', 'author')
-    can_videos = user_can_view_model(user, 'core', 'video')
-    can_events = user_can_view_model(user, 'core', 'event')
-    can_finance = user_can_view_model(user, 'finance', 'subscription')
-
-    if not any([can_books, can_authors, can_videos, can_events, can_finance]):
-        raise PermissionDenied
-
     context = {
         'title': '',  # Removido para não mostrar texto extra
-        'books_data': get_books_module_data() if can_books else None,
-        'authors_data': get_authors_module_data() if can_authors else None,
-        'videos_data': get_videos_module_data() if can_videos else None,
-        'events_data': get_events_module_data() if can_events else None,
-        'finance_data': get_finance_module_data() if can_finance else None,
+        'books_data': get_books_module_data(),
+        'authors_data': get_authors_module_data(),
+        'videos_data': get_videos_module_data(),
+        'events_data': get_events_module_data(),
+        'finance_data': get_finance_module_data(),
         'generated_at': timezone.now(),
     }
 
@@ -218,7 +208,7 @@ def reports_dashboard(request):
 # EXPORTAÇÃO CSV
 # ============================================
 
-@staff_permission_required('core.view_book', 'core.change_book', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_books_csv(request):
     """Exporta lista de livros em CSV."""
     response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -244,7 +234,7 @@ def export_books_csv(request):
     return response
 
 
-@staff_permission_required('core.view_author', 'core.change_author', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_authors_csv(request):
     """Exporta lista de autores em CSV."""
     response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -266,7 +256,7 @@ def export_authors_csv(request):
     return response
 
 
-@staff_permission_required('core.view_video', 'core.change_video', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_videos_csv(request):
     """Exporta lista de vídeos em CSV."""
     response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -292,7 +282,7 @@ def export_videos_csv(request):
 # EXPORTAÇÃO MARKDOWN
 # ============================================
 
-@staff_permission_required('core.view_book', 'core.change_book', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_books_markdown(request):
     """Exporta relatório de livros em Markdown."""
     data = get_books_module_data()
@@ -361,7 +351,7 @@ def export_books_markdown(request):
     return response
 
 
-@staff_permission_required('core.view_author', 'core.change_author', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_authors_markdown(request):
     """Exporta relatório de autores em Markdown."""
     data = get_authors_module_data()
@@ -410,7 +400,7 @@ def export_authors_markdown(request):
     return response
 
 
-@staff_permission_required('core.view_video', 'core.change_video', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_videos_markdown(request):
     """Exporta relatório de vídeos em Markdown."""
     data = get_videos_module_data()
@@ -448,7 +438,7 @@ def export_videos_markdown(request):
     return response
 
 
-@staff_permission_required('finance.view_subscription', 'finance.change_subscription', require_all=False)
+@staff_permission_required(superuser_only=True)
 def export_finance_markdown(request):
     """Exporta relatório financeiro em Markdown."""
     data = get_finance_module_data()

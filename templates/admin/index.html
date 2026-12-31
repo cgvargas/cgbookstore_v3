@@ -113,7 +113,7 @@
 {% endblock %}
 
 {% block content %}
-{% if user.is_superuser or perms.core.view_imagerightsrecord or perms.core.change_imagerightsrecord %}
+{% if user.is_superuser or perms.core.change_imagerightsrecord %}
 <div class="dashboard-section">
     <h2 class="dashboard-section-title">🛡️ Governança de Ativos Visuais e Direitos Autorais</h2>
 
@@ -159,12 +159,12 @@
 </div>
 {% endif %}
 
-{% if user.is_superuser or perms.core.view_book or perms.core.view_author or perms.core.view_video or perms.core.view_event or perms.finance.view_subscription or perms.accounts.view_accountdeletion or perms.accounts.view_userprofile or perms.accounts.view_campaignnotification or perms.accounts.view_readingprogress %}
+{% if user.is_superuser or perms.accounts.view_accountdeletion or perms.accounts.view_userprofile or perms.accounts.view_campaignnotification or perms.accounts.view_readingprogress %}
 <div class="dashboard-section">
     <h2 class="dashboard-section-title">📊 Dashboards e Análises</h2>
 
     <div class="dashboard-cards">
-        {% if user.is_superuser or perms.core.view_book or perms.core.view_author or perms.core.view_video or perms.core.view_event or perms.finance.view_subscription %}
+        {% if user.is_superuser %}
         <!-- Card: Dashboard de Relatórios -->
         <a href="{% url 'admin_tools:reports_dashboard' %}" class="dashboard-card info">
             <div class="dashboard-card-icon">📊</div>

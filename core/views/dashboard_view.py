@@ -109,13 +109,7 @@ def admin_dashboard(request):
             or user_can_view_model(user, 'product_analytics', 'dailymetricsnapshot')
         ),
     }
-    admin_perms['can_view_reports'] = any([
-        admin_perms['can_view_book'],
-        admin_perms['can_view_author'],
-        admin_perms['can_view_video'],
-        admin_perms['can_view_event'],
-        admin_perms['can_view_subscription'],
-    ])
+    admin_perms['can_view_reports'] = user.is_superuser
     admin_perms['has_any_chart'] = any([
         admin_perms['can_view_book'],
         admin_perms['can_view_event'],

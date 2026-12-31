@@ -18,7 +18,7 @@ from core.services.image_rights_audit_queue_service import ImageRightsAuditQueue
 from core.utils.admin_permissions import staff_permission_required
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_audit_dashboard(request):
     """
     Dashboard Corporativa de Auditoria de Direitos Autorais e Governança de Ativos Visuais.
@@ -282,7 +282,7 @@ def copyright_audit_dashboard(request):
     return render(request, 'admin/copyright_audit.html', context)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_audit_queue(request):
     """
     Fila Inteligente e Priorizada de Auditoria de Direitos Autorais de Imagens (Fase 2).
@@ -356,7 +356,7 @@ def copyright_audit_queue(request):
     return render(request, 'admin/copyright_audit_queue.html', context)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_assisted_audit(request, record_id):
     """
     Auditoria Assistida Simples de Direitos Autorais de Imagens (Fase 2 - Prompt 2).
@@ -397,7 +397,7 @@ def copyright_assisted_audit(request, record_id):
     return render(request, 'admin/copyright_assisted_audit.html', context)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_compliance_map(request):
     """
     Página do Mapa de Conformidade de Ativos Visuais.
@@ -417,7 +417,7 @@ def copyright_compliance_map(request):
     return render(request, 'admin/copyright_compliance_map.html', context)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def protected_copyright_document_download(request, record_id):
     """
     View de Acesso Privado aos Documentos de Autorização/Contratos.
@@ -519,7 +519,7 @@ def copyright_research_apply(request, record_id):
     return JsonResponse(result, status=status_code)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_research_data(request, record_id):
     """
     Retorna dados do último resultado de pesquisa para renderização dinâmica (GET/AJAX).
@@ -561,7 +561,7 @@ def copyright_research_data(request, record_id):
 # FASE 3B — REUTILIZAÇÃO INTELIGENTE E AUDITORIA EM LOTE
 # ================================================================
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_batch_review_groups(request):
     """
     Lista administrativa limpa de grupos de revisão assistida semelhantes (Fase 3B).
@@ -596,7 +596,7 @@ def copyright_batch_review_groups(request):
     return render(request, 'admin/copyright_batch_groups.html', context)
 
 
-@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_batch_review_detail(request, group_key):
     """
     Tela de revisão detalhada de um grupo de ativos visuais semelhantes (Fase 3B).
