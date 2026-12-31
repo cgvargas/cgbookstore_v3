@@ -22,6 +22,12 @@ class BookDetailView(DetailView):
         user = getattr(self.request, 'user', None)
         return bool(user and user.is_authenticated and user.is_staff)
 
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        if getattr(self.request.user, 'is_authenticated', False) or context.get('ai_pending_staff_preview'):
+            response['Cache-Control'] = 'private, no-store, max-age=0'
+        return response
+
     def get_queryset(self):
         qs = (
             super()

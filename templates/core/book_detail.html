@@ -1346,7 +1346,7 @@
                                     </span>
                                     {% endif %}
                                     <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2 py-1 rounded-pill" style="font-size: 0.75rem;">
-                                        <i class="fas fa-robot me-1"></i> Estimativa automática da CG.BookStore
+                                        <i class="fas fa-robot me-1"></i> {% if ai_pending_staff_preview %}Estimativa automática, pendente de revisão{% else %}Análise Inteligente da CG.BookStore{% endif %}
                                     </span>
                                 </div>
                             </div>
@@ -1358,12 +1358,12 @@
                             <div class="row g-3">
                                 <div class="col-md-7 text-start">
                                     <div class="mb-3">
-                                        <h6 class="small fw-bold text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Perfil do Leitor Recomendado</h6>
+                                        <h6 class="small fw-bold text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Perfil do Leitor Recomendado{% if ai_pending_staff_preview %} <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 text-none ms-1" style="font-size: 0.65rem;">Estimativa automática, pendente de revisão</span>{% endif %}</h6>
                                         <p class="small mb-0 text-light">{{ ai_review.perfil_leitor }}</p>
                                     </div>
                                     
                                     <div>
-                                        <h6 class="small fw-bold text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Temas Principais</h6>
+                                        <h6 class="small fw-bold text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Temas Principais{% if ai_pending_staff_preview %} <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 text-none ms-1" style="font-size: 0.65rem;">Estimativa automática, pendente de revisão</span>{% endif %}</h6>
                                         <div class="d-flex flex-wrap gap-1.5">
                                             {% for tema in ai_review.temas_principais %}
                                                 <span class="badge bg-secondary bg-opacity-50 text-light fw-normal" style="font-size: 0.7rem;">{{ tema }}</span>
@@ -1374,20 +1374,20 @@
                                 
                                 <div class="col-md-5 border-start border-secondary border-opacity-50 ps-md-4 text-start">
                                     <div class="d-flex flex-column gap-2">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="small text-muted"><i class="fas fa-child me-1"></i> Faixa Etária:</span>
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                            <span class="small text-muted"><i class="fas fa-child me-1"></i> Faixa Etária:{% if ai_pending_staff_preview %} <small class="text-warning">(estimativa automática, pendente de revisão)</small>{% endif %}</span>
                                             <span class="badge bg-info text-dark fw-bold" style="font-size: 0.75rem;">{{ ai_review.faixa_etaria }}</span>
                                         </div>
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="small text-muted"><i class="fas fa-layer-group me-1"></i> Complexidade:</span>
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                            <span class="small text-muted"><i class="fas fa-layer-group me-1"></i> Complexidade:{% if ai_pending_staff_preview %} <small class="text-warning">(estimativa automática, pendente de revisão)</small>{% endif %}</span>
                                             <span class="badge bg-secondary fw-bold" style="font-size: 0.75rem;">{{ ai_review.complexidade }}</span>
                                         </div>
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="small text-muted"><i class="fas fa-clock me-1"></i> Tempo de Leitura:</span>
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                            <span class="small text-muted"><i class="fas fa-clock me-1"></i> Tempo de Leitura:{% if ai_pending_staff_preview %} <small class="text-warning">(estimativa automática, pendente de revisão)</small>{% endif %}</span>
                                             <span class="fw-semibold small">{{ ai_review.tempo_leitura }}</span>
                                         </div>
-                                        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25">
-                                            <span class="small text-muted"><i class="fas fa-star text-warning me-1"></i> Relevância Literária:</span>
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mt-2 pt-2 border-top border-secondary border-opacity-25">
+                                            <span class="small text-muted"><i class="fas fa-star text-warning me-1"></i> Relevância Literária:{% if ai_pending_staff_preview %} <small class="text-warning">(estimativa automática, pendente de revisão)</small>{% endif %}</span>
                                             <span class="fs-5 fw-bold text-warning">{{ ai_review.nota_geral }}/10</span>
                                         </div>
                                     </div>
@@ -1413,7 +1413,7 @@
                                     </span>
                                     {% endif %}
                                     <span class="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-50 px-2 py-1 rounded-pill" style="font-size: 0.75rem;">
-                                        <i class="fas fa-robot me-1"></i> Conteúdo gerado por Inteligência Artificial
+                                        <i class="fas fa-robot me-1"></i> {% if ai_pending_staff_preview %}Estimativa automática, pendente de revisão{% else %}Conteúdo gerado por Inteligência Artificial{% endif %}
                                     </span>
                                 </div>
                             </div>

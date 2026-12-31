@@ -299,7 +299,7 @@ class BookCatalogEnhancementsTest(TestCase):
             status_publicacao='published',
         )
 
-        # Visitante anônimo dispara geração, mas não vê conteúdo pendente
+        # Visitante anônimo dispara geração, mas não vê conteúdo pendente nem métricas de IA
         anon_resp = self.client.get(reverse('core:book_detail', kwargs={'slug': book.slug}))
         self.assertEqual(anon_resp.status_code, 200)
         book.refresh_from_db()
@@ -307,15 +307,21 @@ class BookCatalogEnhancementsTest(TestCase):
         self.assertIsNone(book.ai_reviewed_by)
         self.assertNotContains(anon_resp, 'Resumo gerado por IA aguardando revisão.')
         self.assertNotContains(anon_resp, 'Contexto aguardando revisão humana.')
+        self.assertNotContains(anon_resp, 'Complexidade:')
+        self.assertNotContains(anon_resp, 'Tempo de Leitura:')
+        self.assertNotContains(anon_resp, 'Distopia')
 
-        # Staff consegue pré-visualizar análise pendente com aviso
+        # Staff consegue pré-visualizar análise pendente com aviso e rótulo junto aos dados, sem cache público
         self.client.force_login(self.dbit_user)
         staff_resp = self.client.get(reverse('core:book_detail', kwargs={'slug': book.slug}))
         self.assertEqual(staff_resp.status_code, 200)
+        self.assertEqual(staff_resp.headers.get('Cache-Control'), 'private, no-store, max-age=0')
         self.assertContains(staff_resp, 'Pré-visualização Equipe — Pendente de Revisão (oculto ao público)')
+        self.assertContains(staff_resp, 'estimativa automática, pendente de revisão')
+        self.assertContains(staff_resp, 'Estimativa automática, pendente de revisão')
         self.assertContains(staff_resp, 'Resumo gerado por IA aguardando revisão.')
 
-        # Aprovação no admin libera para o público e registra revisor e data
+        # Aprovação no admin libera para o público, registra revisor e data e remove rótulos de pendente
         self.client.post(
             reverse('admin:core_book_changelist'),
             {
@@ -333,6 +339,11 @@ class BookCatalogEnhancementsTest(TestCase):
         self.assertEqual(public_resp.status_code, 200)
         self.assertContains(public_resp, 'Resumo gerado por IA aguardando revisão.')
         self.assertContains(public_resp, 'Contexto aguardando revisão humana.')
+        self.assertContains(public_resp, 'Análise Inteligente da CG.BookStore')
+        self.assertContains(public_resp, 'Distopia')
+        self.assertNotContains(public_resp, 'estimativa automática, pendente de revisão')
+        self.assertNotContains(public_resp, 'Estimativa automática, pendente de revisão')
+        self.assertNotContains(public_resp, 'Pré-visualização Equipe')
 
     def test_6_legacy_english_sections_hidden_and_migrated_and_restricted_staff_works(self):
         """Seções legadas em inglês são ocultadas/migradas e usuário staff restrito usa o formulário."""
