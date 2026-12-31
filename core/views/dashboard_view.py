@@ -1,20 +1,25 @@
 """
 View para Dashboard Admin personalizada.
+Respeita estritamente as permissões de cada usuário staff.
 """
 
-from django.contrib.admin.views.decorators import staff_member_required
-from django.shortcuts import render
-from django.db.models import Count, Q, Avg, Sum
-from django.utils import timezone
 from datetime import timedelta
-from core.models import Book, Author, Category, Event, Section, Video
+
+from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
+from django.db.models import Avg, Count, Q, Sum
+from django.shortcuts import render
+from django.utils import timezone
+
+from core.models import Author, Book, Category, Event, Section, Video
+from core.utils.admin_permissions import user_can_add_model, user_can_view_model
 
 User = get_user_model()
 
 # Importar modelos do Finance
 try:
-    from finance.models import Subscription, Campaign, CampaignGrant, Order
+    from finance.models import Campaign, CampaignGrant, Order, Subscription
 except ImportError:
     Subscription = None
     Campaign = None
@@ -23,7 +28,7 @@ except ImportError:
 
 # Importar modelos do New Authors
 try:
-    from new_authors.models import EmergingAuthor, AuthorBook, Chapter
+    from new_authors.models import AuthorBook, Chapter, EmergingAuthor
 except ImportError:
     EmergingAuthor = None
     AuthorBook = None
@@ -31,7 +36,7 @@ except ImportError:
 
 # Importar modelos do Chatbot Literário
 try:
-    from chatbot_literario.models import ChatSession, ChatMessage, ChatbotKnowledge
+    from chatbot_literario.models import ChatbotKnowledge, ChatMessage, ChatSession
 except ImportError:
     ChatSession = None
     ChatMessage = None
@@ -39,7 +44,7 @@ except ImportError:
 
 # Importar modelos do News (Jornal Literário)
 try:
-    from news.models import Article, Quiz, Category as NewsCategory, Newsletter
+    from news.models import Article, Category as NewsCategory, Newsletter, Quiz
 except ImportError:
     Article = None
     Quiz = None
@@ -50,70 +55,133 @@ except ImportError:
 @staff_member_required
 def admin_dashboard(request):
     """
-    Dashboard personalizada do admin com estatísticas e gráficos.
+    Dashboard personalizada do admin com estatísticas e gráficos
+    filtrados de acordo com as permissões do usuário autenticado.
     """
-
-    # Estatísticas básicas
-    stats = {
-        'total_books': Book.objects.count(),
-        'total_authors': Author.objects.count(),
-        'total_categories': Category.objects.count(),
-        'total_events': Event.objects.count(),
-        'total_sections': Section.objects.filter(active=True).count(),  # ✅ CORRIGIDO
-        'total_videos': Video.objects.count(),
-    }
-
-    # Estatísticas de capas
-    books_with_cover = Book.objects.filter(cover_image__isnull=False).exclude(cover_image='').count()
-    books_without_cover = stats['total_books'] - books_with_cover
-
-    # Estatísticas Google Books (livros com google_books_id)
-    books_from_google = Book.objects.exclude(Q(google_books_id='') | Q(google_books_id__isnull=True)).count()
-
-    cover_stats = {
-        'with_cover': books_with_cover,
-        'without_cover': books_without_cover,
-        'from_google': books_from_google,
-        'percentage': round((books_with_cover / stats['total_books'] * 100), 1) if stats['total_books'] > 0 else 0
-    }
-
-    # Livros por categoria (top 10)
-    books_by_category = Category.objects.annotate(
-        book_count=Count('books')
-    ).order_by('-book_count')[:10]
-
-    # Eventos por status
+    user = request.user
     now = timezone.now()
-    events_upcoming = Event.objects.filter(start_date__gt=now, active=True).count()  # ✅ CORRIGIDO
-    events_happening = Event.objects.filter(
-        start_date__lte=now,
-        end_date__gte=now,
-        active=True  # ✅ CORRIGIDO
-    ).count()
-    events_finished = Event.objects.filter(end_date__lt=now).count()
 
-    event_stats = {
-        'upcoming': events_upcoming,
-        'happening': events_happening,
-        'finished': events_finished,
+    admin_perms = {
+        # Core
+        'can_view_book': user_can_view_model(user, 'core', 'book'),
+        'can_add_book': user_can_add_model(user, 'core', 'book'),
+        'can_view_author': user_can_view_model(user, 'core', 'author'),
+        'can_add_author': user_can_add_model(user, 'core', 'author'),
+        'can_view_category': user_can_view_model(user, 'core', 'category'),
+        'can_view_event': user_can_view_model(user, 'core', 'event'),
+        'can_add_event': user_can_add_model(user, 'core', 'event'),
+        'can_view_section': user_can_view_model(user, 'core', 'section'),
+        'can_add_section': user_can_add_model(user, 'core', 'section'),
+        'can_view_video': user_can_view_model(user, 'core', 'video'),
+        'can_add_video': user_can_add_model(user, 'core', 'video'),
+        'can_view_image_rights': user_can_view_model(user, 'core', 'imagerightsrecord'),
+        'can_edit_image_rights': user.is_superuser or user.has_perm('core.change_imagerightsrecord'),
+        'can_view_image_rights_log': user_can_view_model(user, 'core', 'imagerightsauditlog'),
+        # Auth
+        'can_view_user': user_can_view_model(user, 'auth', 'user'),
+        # Finance
+        'can_view_subscription': user_can_view_model(user, 'finance', 'subscription'),
+        'can_view_campaign': user_can_view_model(user, 'finance', 'campaign'),
+        'can_add_campaign': user_can_add_model(user, 'finance', 'campaign'),
+        'can_view_campaigngrant': user_can_view_model(user, 'finance', 'campaigngrant'),
+        # New Authors
+        'can_view_new_authors': (
+            user_can_view_model(user, 'new_authors', 'authorbook')
+            or user_can_view_model(user, 'new_authors', 'emergingauthor')
+        ),
+        'can_add_authorbook': user_can_add_model(user, 'new_authors', 'authorbook'),
+        # News
+        'can_view_news': (
+            user_can_view_model(user, 'news', 'article')
+            or user_can_view_model(user, 'news', 'quiz')
+        ),
+        'can_view_article': user_can_view_model(user, 'news', 'article'),
+        'can_add_article': user_can_add_model(user, 'news', 'article'),
+        'can_add_quiz': user_can_add_model(user, 'news', 'quiz'),
+        # Chatbot
+        'can_view_chat_session': user_can_view_model(user, 'chatbot_literario', 'chatsession'),
+        'can_view_chatbot_knowledge': user_can_view_model(user, 'chatbot_literario', 'chatbotknowledge'),
+        'can_add_chatbot_knowledge': user_can_add_model(user, 'chatbot_literario', 'chatbotknowledge'),
+        # Analytics e Relatórios
+        'can_view_product_analytics': (
+            user_can_view_model(user, 'product_analytics', 'analyticssession')
+            or user_can_view_model(user, 'product_analytics', 'productevent')
+            or user_can_view_model(user, 'product_analytics', 'dailymetricsnapshot')
+        ),
     }
+    admin_perms['can_view_reports'] = any([
+        admin_perms['can_view_book'],
+        admin_perms['can_view_author'],
+        admin_perms['can_view_video'],
+        admin_perms['can_view_event'],
+        admin_perms['can_view_subscription'],
+    ])
+    admin_perms['has_any_chart'] = any([
+        admin_perms['can_view_book'],
+        admin_perms['can_view_event'],
+        admin_perms['can_view_subscription'],
+        admin_perms['can_view_user'],
+    ])
 
-    # Últimos livros adicionados (5)
-    recent_books = Book.objects.select_related('author', 'category').order_by('-id')[:5]
+    # Estatísticas básicas (somente para modelos autorizados)
+    stats = {}
+    cover_stats = {}
+    books_by_category = []
+    recent_books = []
+    avg_rating = 0
+    recent_books_count = 0
 
-    # Próximos eventos (3)
-    upcoming_events = Event.objects.filter(
-        start_date__gt=now,
-        active=True  # ✅ CORRIGIDO
-    ).order_by('start_date')[:3]
+    if admin_perms['can_view_book']:
+        total_books = Book.objects.count()
+        stats['total_books'] = total_books
+        books_with_cover = Book.objects.filter(cover_image__isnull=False).exclude(cover_image='').count()
+        books_without_cover = total_books - books_with_cover
+        books_from_google = Book.objects.exclude(Q(google_books_id='') | Q(google_books_id__isnull=True)).count()
+        cover_stats = {
+            'with_cover': books_with_cover,
+            'without_cover': books_without_cover,
+            'from_google': books_from_google,
+            'percentage': round((books_with_cover / total_books * 100), 1) if total_books > 0 else 0,
+        }
+        books_by_category = Category.objects.annotate(
+            book_count=Count('books')
+        ).order_by('-book_count')[:10]
+        recent_books = Book.objects.select_related('author', 'category').order_by('-id')[:5]
+        avg_val = Book.objects.aggregate(avg=Avg('average_rating'))['avg']
+        avg_rating = round(avg_val, 1) if avg_val else 0
+        recent_books_count = Book.objects.filter(
+            id__gte=Book.objects.order_by('-id').first().id - 30
+        ).count() if Book.objects.exists() else 0
 
-    # Média de avaliação
-    avg_rating = Book.objects.aggregate(avg=Avg('average_rating'))['avg']
-    avg_rating = round(avg_rating, 1) if avg_rating else 0
+    if admin_perms['can_view_author']:
+        stats['total_authors'] = Author.objects.count()
+    if admin_perms['can_view_category']:
+        stats['total_categories'] = Category.objects.count()
+    if admin_perms['can_view_section']:
+        stats['total_sections'] = Section.objects.filter(active=True).count()
+    if admin_perms['can_view_video']:
+        stats['total_videos'] = Video.objects.count()
 
-    # Livros adicionados nos últimos 30 dias
-    thirty_days_ago = timezone.now() - timedelta(days=30)
-    recent_books_count = Book.objects.filter(id__gte=Book.objects.order_by('-id').first().id - 30).count() if Book.objects.exists() else 0
+    event_stats = {}
+    upcoming_events = []
+    if admin_perms['can_view_event']:
+        stats['total_events'] = Event.objects.count()
+        events_upcoming = Event.objects.filter(start_date__gt=now, active=True).count()
+        events_happening = Event.objects.filter(
+            start_date__lte=now,
+            end_date__gte=now,
+            active=True
+        ).count()
+        events_finished = Event.objects.filter(end_date__lt=now).count()
+        event_stats = {
+            'upcoming': events_upcoming,
+            'happening': events_happening,
+            'finished': events_finished,
+        }
+        upcoming_events = Event.objects.filter(
+            start_date__gt=now,
+            active=True
+        ).order_by('start_date')[:3]
 
     # ============================================
     # ESTATÍSTICAS DO FINANCE MODULE
@@ -122,21 +190,17 @@ def admin_dashboard(request):
     campaign_stats = {}
     recent_subscriptions = []
     active_campaigns = []
-    subscription_chart_data = {}
+    subscription_chart_data = []
+    cancellation_data = []
 
-    if Subscription and Campaign and CampaignGrant:
-        # Estatísticas de Assinaturas
+    if Subscription and admin_perms['can_view_subscription']:
         total_subscriptions = Subscription.objects.count()
         active_subscriptions = Subscription.objects.filter(
             status='ativa',
             expiration_date__gte=now
         ).count()
-
-        # Usuários Premium (incluindo campanhas)
         from accounts.models import UserProfile
         premium_users = UserProfile.objects.filter(is_premium=True).count()
-
-        # Receita total (apenas assinaturas pagas)
         total_revenue = Subscription.objects.filter(
             status='ativa'
         ).aggregate(total=Sum('price'))['total'] or 0
@@ -147,108 +211,75 @@ def admin_dashboard(request):
             'premium_users': premium_users,
             'total_revenue': total_revenue,
         }
+        recent_subscriptions = Subscription.objects.select_related('user').order_by('-created_at')[:5]
 
-        # Estatísticas de Campanhas
-        total_campaigns = Campaign.objects.count()
-        active_campaigns_count = Campaign.objects.filter(
+        for i in range(6):
+            month_start = now - timedelta(days=30 * (5 - i))
+            month_end = now - timedelta(days=30 * (4 - i))
+            sub_count = Subscription.objects.filter(
+                created_at__gte=month_start,
+                created_at__lt=month_end
+            ).count()
+            subscription_chart_data.append({
+                'month': month_start.strftime('%b/%y'),
+                'count': sub_count,
+            })
+            cancel_count = Subscription.objects.filter(
+                status='cancelada',
+                updated_at__gte=month_start,
+                updated_at__lt=month_end
+            ).count()
+            cancellation_data.append({
+                'month': month_start.strftime('%b/%y'),
+                'count': cancel_count,
+            })
+
+    if Campaign and admin_perms['can_view_campaign']:
+        campaign_stats['total_campaigns'] = Campaign.objects.count()
+        campaign_stats['active_campaigns'] = Campaign.objects.filter(
             status='active',
             start_date__lte=now,
             end_date__gte=now
         ).count()
-
-        total_grants = CampaignGrant.objects.count()
-        active_grants = CampaignGrant.objects.filter(
-            is_active=True,
-            expires_at__gte=now
-        ).count()
-
-        campaign_stats = {
-            'total_campaigns': total_campaigns,
-            'active_campaigns': active_campaigns_count,
-            'total_grants': total_grants,
-            'active_grants': active_grants,
-        }
-
-        # Últimas 5 assinaturas
-        recent_subscriptions = Subscription.objects.select_related('user').order_by('-created_at')[:5]
-
-        # Campanhas ativas
         active_campaigns = Campaign.objects.filter(
             status='active',
             start_date__lte=now,
             end_date__gte=now
         ).order_by('-created_at')[:5]
 
-        # Dados para gráfico: Assinaturas nos últimos 6 meses
-        six_months_ago = now - timedelta(days=180)
-        subscriptions_by_month = []
-
-        for i in range(6):
-            month_start = now - timedelta(days=30 * (5 - i))
-            month_end = now - timedelta(days=30 * (4 - i))
-            count = Subscription.objects.filter(
-                created_at__gte=month_start,
-                created_at__lt=month_end
-            ).count()
-            subscriptions_by_month.append({
-                'month': month_start.strftime('%b/%y'),
-                'count': count
-            })
-
-        subscription_chart_data = subscriptions_by_month
+    if CampaignGrant and admin_perms['can_view_campaigngrant']:
+        campaign_stats['total_grants'] = CampaignGrant.objects.count()
+        campaign_stats['active_grants'] = CampaignGrant.objects.filter(
+            is_active=True,
+            expires_at__gte=now
+        ).count()
 
     # ============================================
     # ESTATÍSTICAS DE USUÁRIOS (CADASTRADOS)
     # ============================================
     user_registration_data = []
-    
-    # Dados para gráfico: Usuários cadastrados nos últimos 6 meses
-    for i in range(6):
-        month_start = now - timedelta(days=30 * (5 - i))
-        month_end = now - timedelta(days=30 * (4 - i))
-        count = User.objects.filter(
-            date_joined__gte=month_start,
-            date_joined__lt=month_end
-        ).count()
-        user_registration_data.append({
-            'month': month_start.strftime('%b/%y'),
-            'count': count
-        })
-
-    # ============================================
-    # ESTATÍSTICAS DE CANCELAMENTOS
-    # ============================================
-    cancellation_data = []
-    
-    # Dados para gráfico: Cancelamentos nos últimos 6 meses
-    # Nota: Usamos updated_at como proxy para data de cancelamento
-    for i in range(6):
-        month_start = now - timedelta(days=30 * (5 - i))
-        month_end = now - timedelta(days=30 * (4 - i))
-        count = Subscription.objects.filter(
-            status='cancelada',
-            updated_at__gte=month_start,
-            updated_at__lt=month_end
-        ).count()
-        cancellation_data.append({
-            'month': month_start.strftime('%b/%y'),
-            'count': count
-        })
+    if admin_perms['can_view_user']:
+        for i in range(6):
+            month_start = now - timedelta(days=30 * (5 - i))
+            month_end = now - timedelta(days=30 * (4 - i))
+            count = User.objects.filter(
+                date_joined__gte=month_start,
+                date_joined__lt=month_end
+            ).count()
+            user_registration_data.append({
+                'month': month_start.strftime('%b/%y'),
+                'count': count,
+            })
 
     # ============================================
     # ESTATÍSTICAS DO NEW AUTHORS MODULE
     # ============================================
     new_authors_stats = {}
-
-    if EmergingAuthor and AuthorBook and Chapter:
-        total_authors = EmergingAuthor.objects.filter(is_active=True).count()
-        total_books = AuthorBook.objects.filter(status='published').count()
-        total_chapters = Chapter.objects.filter(is_published=True).count()
-
+    if EmergingAuthor and AuthorBook and Chapter and admin_perms['can_view_new_authors']:
         new_authors_stats = {
-            'total_authors': total_authors,
-            'total_books': total_books,
-            'total_chapters': total_chapters,
+            'total_authors': EmergingAuthor.objects.filter(is_active=True).count(),
+            'total_books': AuthorBook.objects.filter(status='published').count(),
+            'total_chapters': Chapter.objects.filter(is_published=True).count(),
         }
 
     # ============================================
@@ -257,78 +288,40 @@ def admin_dashboard(request):
     chatbot_stats = {}
     recent_chat_sessions = []
 
-    if ChatSession and ChatMessage and ChatbotKnowledge:
-        # Estatísticas de conversas
-        total_sessions = ChatSession.objects.count()
-        active_sessions = ChatSession.objects.filter(is_active=True).count()
-        total_messages = ChatMessage.objects.count()
-
-        # Mensagens nos últimos 7 dias
+    if ChatSession and ChatMessage and admin_perms['can_view_chat_session']:
         seven_days_ago = now - timedelta(days=7)
-        recent_messages_count = ChatMessage.objects.filter(
-            created_at__gte=seven_days_ago
-        ).count()
+        chatbot_stats['total_sessions'] = ChatSession.objects.count()
+        chatbot_stats['active_sessions'] = ChatSession.objects.filter(is_active=True).count()
+        chatbot_stats['total_messages'] = ChatMessage.objects.count()
+        chatbot_stats['recent_messages'] = ChatMessage.objects.filter(created_at__gte=seven_days_ago).count()
+        chatbot_stats['corrected_messages'] = ChatMessage.objects.filter(has_correction=True).count()
+        recent_chat_sessions = ChatSession.objects.select_related('user').order_by('-updated_at')[:5]
 
-        # Estatísticas de Knowledge Base
-        total_knowledge = ChatbotKnowledge.objects.count()
-        active_knowledge = ChatbotKnowledge.objects.filter(is_active=True).count()
-
-        # Correções feitas
-        corrected_messages = ChatMessage.objects.filter(has_correction=True).count()
-
-        # Knowledge Base mais usado
-        top_knowledge = ChatbotKnowledge.objects.filter(
+    if ChatbotKnowledge and admin_perms['can_view_chatbot_knowledge']:
+        chatbot_stats['total_knowledge'] = ChatbotKnowledge.objects.count()
+        chatbot_stats['active_knowledge'] = ChatbotKnowledge.objects.filter(is_active=True).count()
+        chatbot_stats['top_knowledge'] = ChatbotKnowledge.objects.filter(
             is_active=True
         ).order_by('-times_used').first()
-
-        # Total de usos de Knowledge Base
-        total_kb_usage = ChatbotKnowledge.objects.aggregate(
+        chatbot_stats['total_kb_usage'] = ChatbotKnowledge.objects.aggregate(
             total=Sum('times_used')
         )['total'] or 0
-
-        chatbot_stats = {
-            'total_sessions': total_sessions,
-            'active_sessions': active_sessions,
-            'total_messages': total_messages,
-            'recent_messages': recent_messages_count,
-            'total_knowledge': total_knowledge,
-            'active_knowledge': active_knowledge,
-            'corrected_messages': corrected_messages,
-            'top_knowledge': top_knowledge,
-            'total_kb_usage': total_kb_usage,
-        }
-
-        # Últimas 5 sessões
-        recent_chat_sessions = ChatSession.objects.select_related('user').order_by('-updated_at')[:5]
 
     # ============================================
     # ESTATÍSTICAS DO NEWS (JORNAL LITERÁRIO)
     # ============================================
     news_stats = {}
-
-    if Article and Quiz:
-        # Estatísticas de Artigos
+    if Article and Quiz and admin_perms['can_view_news']:
         total_articles = Article.objects.count()
         published_articles = Article.objects.filter(is_published=True).count()
         breaking_news_count = Article.objects.filter(is_breaking=True, is_published=True).count()
-
-        # Artigos por tipo
         articles_by_type = Article.objects.values('content_type').annotate(
             count=Count('id')
         ).order_by('-count')
-
-        # Estatísticas de Quizzes
         total_quizzes = Quiz.objects.count()
         active_quizzes = Quiz.objects.filter(is_active=True).count()
         total_quiz_completions = Quiz.objects.aggregate(total=Sum('times_completed'))['total'] or 0
-
-        # Newsletter
-        if Newsletter:
-            total_subscribers = Newsletter.objects.filter(is_active=True).count()
-        else:
-            total_subscribers = 0
-
-        # Visualizações totais
+        total_subscribers = Newsletter.objects.filter(is_active=True).count() if Newsletter else 0
         total_views = Article.objects.aggregate(total=Sum('views_count'))['total'] or 0
 
         news_stats = {
@@ -344,7 +337,9 @@ def admin_dashboard(request):
         }
 
     context = {
+        **admin.site.each_context(request),
         'title': '',  # Removido para não mostrar texto 'Dashboard' extra
+        'admin_perms': admin_perms,
         'stats': stats,
         'cover_stats': cover_stats,
         'books_by_category': books_by_category,

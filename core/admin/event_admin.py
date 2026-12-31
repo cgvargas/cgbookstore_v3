@@ -159,30 +159,26 @@ class EventAdmin(admin.ModelAdmin):
 
     actions = ['mark_as_featured', 'mark_as_not_featured', 'activate_events', 'deactivate_events']
 
+    @admin.action(description="Marcar como Destaque", permissions=('change',))
     def mark_as_featured(self, request, queryset):
         """Marca eventos como destaque."""
         updated = queryset.update(featured=True)
         self.message_user(request, f'{updated} evento(s) marcado(s) como destaque.')
 
-    mark_as_featured.short_description = "Marcar como Destaque"
-
+    @admin.action(description="Remover Destaque", permissions=('change',))
     def mark_as_not_featured(self, request, queryset):
         """Remove destaque dos eventos."""
         updated = queryset.update(featured=False)
         self.message_user(request, f'{updated} evento(s) removido(s) do destaque.')
 
-    mark_as_not_featured.short_description = "Remover Destaque"
-
+    @admin.action(description="Ativar Eventos", permissions=('change',))
     def activate_events(self, request, queryset):
         """Ativa eventos."""
         updated = queryset.update(active=True)
         self.message_user(request, f'{updated} evento(s) ativado(s).')
 
-    activate_events.short_description = "Ativar Eventos"
-
+    @admin.action(description="Desativar Eventos", permissions=('change',))
     def deactivate_events(self, request, queryset):
         """Desativa eventos."""
         updated = queryset.update(active=False)
         self.message_user(request, f'{updated} evento(s) desativado(s).')
-
-    deactivate_events.short_description = "Desativar Eventos"

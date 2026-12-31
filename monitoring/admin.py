@@ -50,6 +50,7 @@ def action_mark_reviewed(modeladmin, request, queryset):
 
 
 action_mark_reviewed.short_description = "✅ Marcar como Revisado"
+action_mark_reviewed.allowed_permissions = ('change',)
 
 
 def action_send_whatsapp(modeladmin, request, queryset):
@@ -68,6 +69,7 @@ def action_send_whatsapp(modeladmin, request, queryset):
 
 
 action_send_whatsapp.short_description = "📱 Enviar Alerta WhatsApp"
+action_send_whatsapp.allowed_permissions = ('change',)
 
 
 def action_mark_resolved(modeladmin, request, queryset):
@@ -81,6 +83,7 @@ def action_mark_resolved(modeladmin, request, queryset):
 
 
 action_mark_resolved.short_description = "✅ Marcar como Resolvido"
+action_mark_resolved.allowed_permissions = ('change',)
 
 
 # ==============================================================================

@@ -162,7 +162,10 @@ class BookAdmin(admin.ModelAdmin):
     ]
     actions = ['sync_metadata_with_amazon', 'marcar_como_autorizada_editora']
 
-    @admin.action(description="✅ Marcar capas selecionadas como Autorizada pela Editora")
+    @admin.action(
+        description="✅ Marcar capas selecionadas como Autorizada pela Editora",
+        permissions=('change',),
+    )
     def marcar_como_autorizada_editora(self, request, queryset):
         """Marca em lote as capas dos livros selecionados como autorizadas pela editora."""
         updated = queryset.update(cover_license='publisher_authorized')
@@ -172,7 +175,10 @@ class BookAdmin(admin.ModelAdmin):
             level=messages.SUCCESS,
         )
 
-    @admin.action(description="📦 Sincronizar metadados com Amazon Brasil e Google Books")
+    @admin.action(
+        description="📦 Sincronizar metadados com Amazon Brasil e Google Books",
+        permissions=('change',),
+    )
     def sync_metadata_with_amazon(self, request, queryset):
         """Ação administrativa para enriched metadata."""
         from core.services.book_metadata_aggregator import BookMetadataAggregator

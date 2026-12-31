@@ -374,6 +374,7 @@
 <!-- MODULES GRID -->
 <div class="modules-grid">
 
+    {% if books_data %}
     <!-- ========================================== -->
     <!-- MÓDULO: LIVROS -->
     <!-- ========================================== -->
@@ -445,7 +446,9 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
+    {% if authors_data %}
     <!-- ========================================== -->
     <!-- MÓDULO: AUTORES -->
     <!-- ========================================== -->
@@ -490,7 +493,9 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
+    {% if videos_data %}
     <!-- ========================================== -->
     <!-- MÓDULO: VÍDEOS -->
     <!-- ========================================== -->
@@ -535,7 +540,9 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
+    {% if events_data %}
     <!-- ========================================== -->
     <!-- MÓDULO: EVENTOS -->
     <!-- ========================================== -->
@@ -574,6 +581,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
     {% if finance_data %}
     <!-- ========================================== -->
@@ -677,7 +685,7 @@
 
     // Initialize Charts when DOM is ready
     document.addEventListener('DOMContentLoaded', function () {
-
+        {% if books_data %}
         // Books by Category Chart
         const booksLabels = {{ books_data.chart_labels|safe }};
     const booksValues = {{ books_data.chart_values|safe }};
@@ -703,7 +711,9 @@
             }
         });
     }
+    {% endif %}
 
+    {% if authors_data %}
     // Authors Chart
     const authorsLabels = {{ authors_data.chart_labels|safe }};
     const authorsValues = {{ authors_data.chart_values|safe }};
@@ -728,7 +738,9 @@
             }
         });
     }
+    {% endif %}
 
+    {% if videos_data %}
     // Videos Chart (Doughnut)
     new Chart(document.getElementById('videosChart'), {
         type: 'doughnut',
@@ -753,7 +765,9 @@
         cutout: '60%'
     }
     });
+    {% endif %}
 
+    {% if events_data %}
     // Events Chart (Doughnut)
     new Chart(document.getElementById('eventsChart'), {
         type: 'doughnut',
@@ -778,6 +792,7 @@
         cutout: '60%'
     }
     });
+    {% endif %}
 
     {% if finance_data %}
     // Finance Chart (Line)

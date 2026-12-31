@@ -207,6 +207,7 @@ class CampaignAdmin(admin.ModelAdmin):
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
 
+    @admin.action(description="Executar campanhas selecionadas", permissions=('change',))
     def execute_campaign(self, request, queryset):
         """Action para executar campanhas selecionadas"""
         executed = 0
@@ -237,8 +238,8 @@ class CampaignAdmin(admin.ModelAdmin):
                 f"Erros: {'; '.join(errors)}",
                 messages.WARNING
             )
-    execute_campaign.short_description = "Executar campanhas selecionadas"
 
+    @admin.action(description="Pré-visualizar usuários elegíveis", permissions=('view',))
     def preview_eligible_users(self, request, queryset):
         """Action para pré-visualizar usuários elegíveis"""
         if queryset.count() > 1:
@@ -267,8 +268,8 @@ class CampaignAdmin(admin.ModelAdmin):
                 f"Erro ao buscar elegíveis: {result.get('error')}",
                 messages.ERROR
             )
-    preview_eligible_users.short_description = "Pré-visualizar usuários elegíveis"
 
+    @admin.action(description="Ativar campanhas", permissions=('change',))
     def activate_campaigns(self, request, queryset):
         """Ativa campanhas selecionadas"""
         updated = queryset.update(status='active')
@@ -277,8 +278,8 @@ class CampaignAdmin(admin.ModelAdmin):
             f"{updated} campanha(s) ativada(s)",
             messages.SUCCESS
         )
-    activate_campaigns.short_description = "Ativar campanhas"
 
+    @admin.action(description="Pausar campanhas", permissions=('change',))
     def pause_campaigns(self, request, queryset):
         """Pausa campanhas selecionadas"""
         updated = queryset.update(status='paused')
@@ -287,8 +288,8 @@ class CampaignAdmin(admin.ModelAdmin):
             f"{updated} campanha(s) pausada(s)",
             messages.SUCCESS
         )
-    pause_campaigns.short_description = "Pausar campanhas"
 
+    @admin.action(description="Marcar como concluídas", permissions=('change',))
     def complete_campaigns(self, request, queryset):
         """Marca campanhas como concluídas"""
         updated = queryset.update(status='completed')
@@ -297,7 +298,6 @@ class CampaignAdmin(admin.ModelAdmin):
             f"{updated} campanha(s) marcada(s) como concluída(s)",
             messages.SUCCESS
         )
-    complete_campaigns.short_description = "Marcar como concluídas"
 
 
 @admin.register(CampaignGrant)
@@ -337,6 +337,7 @@ class CampaignGrantAdmin(admin.ModelAdmin):
 
     actions = ['revoke_grants']
 
+    @admin.action(description="Revogar concessões selecionadas", permissions=('change',))
     def revoke_grants(self, request, queryset):
         """Revoga concessões selecionadas"""
         revoked = 0
@@ -350,4 +351,3 @@ class CampaignGrantAdmin(admin.ModelAdmin):
             f"{revoked} concessão(ões) revogada(s)",
             messages.SUCCESS
         )
-    revoke_grants.short_description = "Revogar concessões selecionadas"

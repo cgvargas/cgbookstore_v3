@@ -6,12 +6,13 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.urls import reverse
+from core.utils.admin_permissions import staff_permission_required
 from core.utils.google_books_api import search_books, download_cover, get_book_by_id, parse_google_books_date
 from core.models import Book, Author, Category
 from django.utils.text import slugify
 
 
-@staff_member_required
+@staff_permission_required('core.add_book')
 def google_books_search(request):
     """
     View para buscar livros no Google Books.
@@ -101,7 +102,7 @@ def google_books_search(request):
     return render(request, 'admin/core/book/google_books_search.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.add_book')
 def google_books_import(request, google_book_id):
     """
     View para importar um livro do Google Books.
@@ -140,7 +141,7 @@ def google_books_import(request, google_book_id):
                 
                 if existing_author:
                     author = existing_author
-                else:
+                elif request.user.is_superuser or request.user.has_perm('core.add_author'):
                     # Obter tamanho máximo seguro do slug (compatível com varchar(50) ou varchar(220))
                     author_slug_field = Author._meta.get_field('slug')
                     author_max_len = getattr(author_slug_field, 'max_length', 50) or 50
@@ -169,7 +170,7 @@ def google_books_import(request, google_book_id):
             
             if category_name:
                 category = Category.objects.filter(name__iexact=category_name).first()
-                if not category:
+                if not category and (request.user.is_superuser or request.user.has_perm('core.add_category')):
                     cat_slug_field = Category._meta.get_field('slug')
                     cat_max_len = getattr(cat_slug_field, 'max_length', 50) or 50
                     safe_slug_len = min(cat_max_len, 220)

@@ -4,7 +4,6 @@ Views administrativas para executar comandos sem acesso ao Shell.
 """
 
 from django.shortcuts import render
-from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_http_methods, require_POST
 from django.core.management import call_command
@@ -13,13 +12,14 @@ from django.contrib.sites.models import Site
 from django.conf import settings
 from core.models import Category, Book, Author
 from core.models.author_work import AuthorWork
+from core.utils.admin_permissions import staff_permission_required
 from allauth.socialaccount.models import SocialApp
 import io
 import sys
 import csv
 
 
-@staff_member_required
+@staff_permission_required(superuser_only=True)
 def redis_test_view(request):
     """
     Endpoint para testar conexão com Redis.
@@ -59,7 +59,7 @@ def redis_test_view(request):
     return JsonResponse(result)
 
 
-@staff_member_required
+@staff_permission_required(superuser_only=True)
 @require_http_methods(["GET", "POST"])
 def setup_initial_data_view(request):
     """
@@ -106,7 +106,7 @@ def setup_initial_data_view(request):
     return render(request, 'admin_tools/setup_initial_data.html', context)
 
 
-@staff_member_required
+@staff_permission_required(superuser_only=True)
 def health_check_view(request):
     """
     View para executar health check via browser.
@@ -257,7 +257,7 @@ def auth_diagnostics_view(request):
     return JsonResponse(diagnostics, json_dumps_params={'indent': 2})
 
 
-@staff_member_required
+@staff_permission_required(superuser_only=True)
 def quick_stats_json(request):
     """Retorna estatísticas rápidas em JSON para dashboard."""
     stats = {
@@ -507,7 +507,7 @@ def check_auth():
 
 # ===== BOOK SEARCH AND ASSOCIATION FOR AUTHOR ADMIN =====
 
-@staff_member_required
+@staff_permission_required('core.view_book', 'core.change_book', 'core.change_author', require_all=False)
 def book_search_view(request):
     """
     API para buscar livros por título.
@@ -542,7 +542,7 @@ def book_search_view(request):
     return JsonResponse({'results': results})
 
 
-@staff_member_required
+@staff_permission_required('core.change_book', 'core.change_author', require_all=True)
 @require_http_methods(["POST"])
 def associate_book_view(request):
     """
@@ -584,7 +584,7 @@ def associate_book_view(request):
 
 # ===== IMPORTAÇÃO CSV DE OBRAS LANÇADAS =====
 
-@staff_member_required
+@staff_permission_required('core.view_authorwork', 'core.add_authorwork', require_all=False)
 def author_works_csv_template(request):
     """
     Retorna um arquivo CSV modelo para o usuário preencher
@@ -605,7 +605,7 @@ def author_works_csv_template(request):
     return response
 
 
-@staff_member_required
+@staff_permission_required('core.add_authorwork')
 @require_http_methods(["POST"])
 def import_author_works_view(request, author_id):
     """
@@ -759,7 +759,7 @@ def import_author_works_view(request, author_id):
         ),
     })
 
-@staff_member_required
+@staff_permission_required('core.delete_authorwork')
 @require_POST
 def delete_author_works_view(request, author_id):
     """

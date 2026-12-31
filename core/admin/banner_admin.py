@@ -2,6 +2,7 @@ from django import forms
 from django.db import models
 from django.contrib import admin
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.utils import timezone
 from core.models import Banner
 
@@ -154,26 +155,26 @@ class BannerAdmin(admin.ModelAdmin):
     def status_badge(self, obj):
         """Badge colorida indicando o status do banner."""
         if not obj.active:
-            return format_html(
+            return mark_safe(
                 '<span style="background-color: #dc3545; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">INATIVO</span>'
             )
 
         if obj.is_visible():
-            return format_html(
+            return mark_safe(
                 '<span style="background-color: #28a745; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">✓ VISÍVEL</span>'
             )
         else:
             now = timezone.now()
             if obj.start_date and now < obj.start_date:
-                return format_html(
+                return mark_safe(
                     '<span style="background-color: #ffc107; color: #000; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">⏳ AGENDADO</span>'
                 )
             elif obj.end_date and now > obj.end_date:
-                return format_html(
+                return mark_safe(
                     '<span style="background-color: #6c757d; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">EXPIRADO</span>'
                 )
 
-        return format_html(
+        return mark_safe(
             '<span style="background-color: #6c757d; color: white; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold;">-</span>'
         )
 
@@ -195,7 +196,7 @@ class BannerAdmin(admin.ModelAdmin):
         else:
             parts.append("Até: Indefinidamente")
 
-        return format_html('<br>'.join(parts))
+        return mark_safe('<br>'.join(parts))
 
     visibility_period.short_description = "Período"
 
@@ -230,23 +231,20 @@ class BannerAdmin(admin.ModelAdmin):
         'reset_statistics'
     ]
 
+    @admin.action(description="✓ Ativar Banners", permissions=('change',))
     def activate_banners(self, request, queryset):
         """Ativa banners selecionados."""
         updated = queryset.update(active=True)
         self.message_user(request, f'{updated} banner(s) ativado(s).')
 
-    activate_banners.short_description = "✓ Ativar Banners"
-
+    @admin.action(description="✗ Desativar Banners", permissions=('change',))
     def deactivate_banners(self, request, queryset):
         """Desativa banners selecionados."""
         updated = queryset.update(active=False)
         self.message_user(request, f'{updated} banner(s) desativado(s).')
 
-    deactivate_banners.short_description = "✗ Desativar Banners"
-
+    @admin.action(description="🔄 Resetar Estatísticas", permissions=('change',))
     def reset_statistics(self, request, queryset):
         """Reseta estatísticas dos banners selecionados."""
         updated = queryset.update(views_count=0, clicks_count=0)
         self.message_user(request, f'Estatísticas de {updated} banner(s) resetadas.')
-
-    reset_statistics.short_description = "🔄 Resetar Estatísticas"

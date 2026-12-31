@@ -4,15 +4,20 @@ Views do módulo Product Analytics.
 import datetime
 import logging
 from django.shortcuts import render
-from django.contrib.admin.views.decorators import staff_member_required
 from django.utils import timezone
 
+from core.utils.admin_permissions import staff_permission_required
 from .services.dashboard_service import DashboardService
 
 logger = logging.getLogger(__name__)
 
 
-@staff_member_required
+@staff_permission_required(
+    "product_analytics.view_analyticssession",
+    "product_analytics.view_productevent",
+    "product_analytics.view_dailymetricsnapshot",
+    require_all=False,
+)
 def dashboard_view(request):
     """
     Renderiza o painel analítico do produto.

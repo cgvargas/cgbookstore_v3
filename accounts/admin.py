@@ -4,6 +4,7 @@ CGBookStore v3
 """
 
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.utils.html import format_html
@@ -235,26 +236,23 @@ class BookShelfAdmin(admin.ModelAdmin):
 
     has_notes.short_description = 'Notas'
 
+    @admin.action(description='Marcar como público', permissions=('change',))
     def mark_as_public(self, request, queryset):
         """Ação para marcar como público."""
         updated = queryset.update(is_public=True)
         self.message_user(request, f'{updated} livros marcados como públicos.')
 
-    mark_as_public.short_description = 'Marcar como público'
-
+    @admin.action(description='Marcar como privado', permissions=('change',))
     def mark_as_private(self, request, queryset):
         """Ação para marcar como privado."""
         updated = queryset.update(is_public=False)
         self.message_user(request, f'{updated} livros marcados como privados.')
 
-    mark_as_private.short_description = 'Marcar como privado'
-
+    @admin.action(description='Mover para "Lidos"', permissions=('change',))
     def move_to_read(self, request, queryset):
         """Ação para mover para 'Lidos'."""
         updated = queryset.update(shelf_type='read')
         self.message_user(request, f'{updated} livros movidos para "Lidos".')
-
-    move_to_read.short_description = 'Mover para "Lidos"'
 
 
 @admin.register(ReadingProgress)
@@ -394,19 +392,17 @@ class BookReviewAdmin(admin.ModelAdmin):
 
     rating_display.short_description = 'Avaliação'
 
+    @admin.action(description='Marcar como público', permissions=('change',))
     def mark_as_public(self, request, queryset):
         """Ação para marcar como público."""
         updated = queryset.update(is_public=True)
         self.message_user(request, f'{updated} resenhas marcadas como públicas.')
 
-    mark_as_public.short_description = 'Marcar como público'
-
+    @admin.action(description='Marcar como privado', permissions=('change',))
     def mark_as_private(self, request, queryset):
         """Ação para marcar como privado."""
         updated = queryset.update(is_public=False)
         self.message_user(request, f'{updated} resenhas marcadas como privadas.')
-
-    mark_as_private.short_description = 'Marcar como privado'
 
 
 @admin.register(CampaignNotification)
@@ -459,6 +455,7 @@ class CampaignNotificationAdmin(admin.ModelAdmin):
 
     created_at_display.short_description = 'Criada em'
 
+    @admin.action(description='Marcar como lida', permissions=('change',))
     def mark_as_read(self, request, queryset):
         """Marca notificações como lidas."""
         count = 0
@@ -467,8 +464,7 @@ class CampaignNotificationAdmin(admin.ModelAdmin):
                 count += 1
         self.message_user(request, f'{count} notificação(ões) marcada(s) como lida(s).')
 
-    mark_as_read.short_description = 'Marcar como lida'
-
+    @admin.action(description='Marcar como não lida', permissions=('change',))
     def mark_as_unread(self, request, queryset):
         """Marca notificações como não lidas."""
         count = 0
@@ -476,8 +472,6 @@ class CampaignNotificationAdmin(admin.ModelAdmin):
             if notification.mark_as_unread():
                 count += 1
         self.message_user(request, f'{count} notificação(ões) marcada(s) como não lida(s).')
-
-    mark_as_unread.short_description = 'Marcar como não lida'
 
 
 @admin.register(AccountDeletion)
@@ -794,7 +788,7 @@ class AccountDeletionAdmin(admin.ModelAdmin):
 
     # ===== ACTIONS PERSONALIZADAS =====
 
-    @admin.action(description='📊 Exportar selecionados (CSV)')
+    @admin.action(description='📊 Exportar selecionados (CSV)', permissions=('view',))
     def export_csv(self, request, queryset):
         """Exporta exclusões selecionadas para CSV."""
         import csv
@@ -847,6 +841,8 @@ class AccountDeletionAdmin(admin.ModelAdmin):
 
     def dashboard_view(self, request):
         """View customizada com dashboard de estatísticas."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
         # Período de análise
         today = timezone.now()
         last_30_days = today - timedelta(days=30)

@@ -9,6 +9,7 @@
 
 {% block nav-global %}
 <div style="float: right; margin-right: 20px; display: flex; gap: 10px; align-items: center;">
+    {% if user.is_superuser or perms.core.view_imagerightsrecord or perms.core.change_imagerightsrecord %}
     <a href="{% url 'copyright_audit_dashboard' %}"
        style="background: #34495e;
               color: white;
@@ -33,6 +34,8 @@
               transition: all 0.3s;">
         🗺️ Mapa de Conformidade
     </a>
+    {% endif %}
+    {% if user.is_superuser or perms.core.change_imagerightsrecord %}
     <a href="{% url 'copyright_batch_review_groups' %}"
        style="background: #059669;
               color: white;
@@ -45,6 +48,8 @@
               transition: all 0.3s;">
         📦 Revisão em Lote
     </a>
+    {% endif %}
+    {% if user.is_superuser or perms.core.add_book %}
     <a href="{% url 'admin:google_books_search' %}"
        style="background: #28a745;
               color: white;
@@ -57,6 +62,7 @@
               transition: all 0.3s;">
         🔍 Buscar no Google Books
     </a>
+    {% endif %}
 </div>
 {% endblock %}
 

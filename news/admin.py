@@ -181,25 +181,25 @@ class ArticleAdmin(admin.ModelAdmin):
         return "Sem imagem"
     image_preview.short_description = 'Preview da Imagem'
 
+    @admin.action(description='Publicar artigos selecionados', permissions=('change',))
     def publish_articles(self, request, queryset):
         updated = queryset.update(is_published=True, published_at=timezone.now())
         self.message_user(request, f'{updated} artigo(s) publicado(s) com sucesso.')
-    publish_articles.short_description = 'Publicar artigos selecionados'
 
+    @admin.action(description='Despublicar artigos selecionados', permissions=('change',))
     def unpublish_articles(self, request, queryset):
         updated = queryset.update(is_published=False)
         self.message_user(request, f'{updated} artigo(s) despublicado(s) com sucesso.')
-    unpublish_articles.short_description = 'Despublicar artigos selecionados'
 
+    @admin.action(description='Marcar como destaque', permissions=('change',))
     def mark_as_featured(self, request, queryset):
         updated = queryset.update(is_featured=True)
         self.message_user(request, f'{updated} artigo(s) marcado(s) como destaque.')
-    mark_as_featured.short_description = 'Marcar como destaque'
 
+    @admin.action(description='Marcar como última hora', permissions=('change',))
     def mark_as_breaking(self, request, queryset):
         updated = queryset.update(is_breaking=True)
         self.message_user(request, f'{updated} artigo(s) marcado(s) como última hora.')
-    mark_as_breaking.short_description = 'Marcar como última hora'
 
     def ai_badge(self, obj):
         if obj.ai_generated:
@@ -369,15 +369,15 @@ class NewsletterAdmin(admin.ModelAdmin):
 
     actions = ['activate_subscriptions', 'deactivate_subscriptions']
 
+    @admin.action(description='Ativar inscrições', permissions=('change',))
     def activate_subscriptions(self, request, queryset):
         updated = queryset.update(is_active=True, unsubscribed_at=None)
         self.message_user(request, f'{updated} inscrição(ões) ativada(s).')
-    activate_subscriptions.short_description = 'Ativar inscrições'
 
+    @admin.action(description='Desativar inscrições', permissions=('change',))
     def deactivate_subscriptions(self, request, queryset):
         updated = queryset.update(is_active=False, unsubscribed_at=timezone.now())
         self.message_user(request, f'{updated} inscrição(ões) desativada(s).')
-    deactivate_subscriptions.short_description = 'Desativar inscrições'
 
 
 @admin.register(NewsSource)
@@ -509,6 +509,7 @@ class NewsAgentConfigAdmin(admin.ModelAdmin):
         )
     last_run_display.short_description = 'Última Execução'
     
+    @admin.action(description="🚀 Executar Agente Agora", permissions=('change',))
     def run_agent_now(self, request, queryset):
         """Ação para executar o agente imediatamente."""
         from django.core.management import call_command
@@ -539,8 +540,6 @@ class NewsAgentConfigAdmin(admin.ModelAdmin):
             )
         except Exception as e:
             self.message_user(request, f"❌ Erro: {str(e)}", level=messages.ERROR)
-    
-    run_agent_now.short_description = "🚀 Executar Agente Agora"
     
     def change_view(self, request, object_id, form_url='', extra_context=None):
         extra_context = extra_context or {}

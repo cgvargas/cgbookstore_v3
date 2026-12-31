@@ -74,8 +74,13 @@ class BookInline(admin.TabularInline):
         return ['cover_thumbnail']
     
     def has_delete_permission(self, request, obj=None):
-        """Permite 'deletar' que na verdade remove a associação."""
-        return True
+        """Permite remover a associação apenas para quem pode alterar Book e Author."""
+        if request.user.is_superuser:
+            return True
+        return (
+            request.user.has_perm('core.change_book')
+            and request.user.has_perm('core.change_author')
+        )
     
     def delete_queryset(self, request, queryset):
         """Ao deletar, apenas remove a associação com o autor."""
@@ -131,6 +136,34 @@ class AuthorAdmin(admin.ModelAdmin):
         })
     )
     
+    def get_fieldsets(self, request, obj=None):
+        """Oculta widgets de associação/importação/exclusão em lote sem permissão."""
+        fieldsets = super().get_fieldsets(request, obj)
+        user = request.user
+        if user.is_superuser:
+            return fieldsets
+
+        can_associate = user.has_perm('core.change_book') and user.has_perm('core.change_author')
+        can_import_works = user.has_perm('core.add_authorwork')
+        can_delete_works = user.has_perm('core.delete_authorwork')
+
+        filtered = []
+        for title, opts in fieldsets:
+            fields = list(opts.get('fields', ()))
+            if 'associate_books_widget' in fields and not can_associate:
+                continue
+            if 'import_works_widget' in fields or 'delete_works_widget' in fields:
+                new_fields = [
+                    f for f in fields
+                    if (f != 'import_works_widget' or can_import_works)
+                    and (f != 'delete_works_widget' or can_delete_works)
+                ]
+                if not new_fields:
+                    continue
+                opts = {**opts, 'fields': tuple(new_fields)}
+            filtered.append((title, opts))
+        return tuple(filtered)
+
     def associate_books_widget(self, obj):
         """Widget de busca e associação de livros."""
         if not obj or not obj.pk:

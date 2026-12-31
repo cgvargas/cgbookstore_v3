@@ -353,6 +353,7 @@
 {% endblock %}
 
 {% block content %}
+{% if user.is_superuser or perms.core.add_book or perms.core.change_book %}
 <!-- Botão Flutuante -->
 <a href="#" class="ai-toggle-btn" id="ai-sidebar-toggle">
     <span>🤖 Auxiliar Administrativo IA</span>
@@ -601,6 +602,7 @@
             if (data.author_id) {
                 selectAutocompleteValue('author', data.author_id, data.author_name);
             } else if (data.author_name) {
+                {% if user.is_superuser or perms.core.add_author %}
                 // Sugerir criação rápida com biografia
                 addQuickCreateShortcut(
                     'author', 
@@ -608,14 +610,17 @@
                     '👤 Criar Autor: ' + data.author_name,
                     { bio: data.author_bio }
                 );
+                {% endif %}
             }
 
             // Tratar Categoria (Autocomplete select2)
             if (data.category_id) {
                 selectAutocompleteValue('category', data.category_id, data.category_name);
             } else if (data.category_name) {
+                {% if user.is_superuser or perms.core.add_category %}
                 // Sugerir criação rápida
                 addQuickCreateShortcut('category', data.category_name, '📚 Criar Categoria: ' + data.category_name);
+                {% endif %}
             }
 
             // Fechar sidebar sutilmente ou dar feedback
@@ -774,4 +779,7 @@
     });
 })(django.jQuery);
 </script>
+{% else %}
+{{ block.super }}
+{% endif %}
 {% endblock %}

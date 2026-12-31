@@ -230,6 +230,10 @@ class ChatMessageAdmin(admin.ModelAdmin):
         )
     knowledge_used_badge.short_description = 'KB Usado'
 
+    @admin.action(
+        description="🧠 Criar Knowledge a partir de correções selecionadas",
+        permissions=('change',),
+    )
     def create_knowledge_from_correction(self, request, queryset):
         """Action: Cria entrada na Knowledge Base a partir de correções."""
         from .knowledge_base_service import get_knowledge_service
@@ -264,8 +268,7 @@ class ChatMessageAdmin(admin.ModelAdmin):
             f"✅ {count} correção(ões) adicionada(s) à Knowledge Base com sucesso!"
         )
 
-    create_knowledge_from_correction.short_description = "🧠 Criar Knowledge a partir de correções selecionadas"
-
+    @admin.action(description="✏️ Marcar como corrigido", permissions=('change',))
     def mark_as_corrected(self, request, queryset):
         """Action: Marca mensagens como corrigidas."""
         updated = queryset.update(
@@ -274,8 +277,6 @@ class ChatMessageAdmin(admin.ModelAdmin):
             corrected_at=timezone.now()
         )
         self.message_user(request, f"✅ {updated} mensagem(ns) marcada(s) como corrigida(s).")
-
-    mark_as_corrected.short_description = "✏️ Marcar como corrigido"
 
 
 @admin.register(ConversationContext)
@@ -434,30 +435,30 @@ class ChatbotKnowledgeAdmin(admin.ModelAdmin):
         )
     confidence_badge.short_description = 'Confiança'
 
+    @admin.action(description="✅ Ativar conhecimentos selecionados", permissions=('change',))
     def activate_knowledge(self, request, queryset):
         """Ativa conhecimentos selecionados."""
         updated = queryset.update(is_active=True)
         self.message_user(request, f"✅ {updated} conhecimento(s) ativado(s).")
-    activate_knowledge.short_description = "✅ Ativar conhecimentos selecionados"
 
+    @admin.action(description="⛔ Desativar conhecimentos selecionados", permissions=('change',))
     def deactivate_knowledge(self, request, queryset):
         """Desativa conhecimentos selecionados."""
         updated = queryset.update(is_active=False)
         self.message_user(request, f"⛔ {updated} conhecimento(s) desativado(s).")
-    deactivate_knowledge.short_description = "⛔ Desativar conhecimentos selecionados"
 
+    @admin.action(description="⬆️ Aumentar confiança (+0.1)", permissions=('change',))
     def increase_confidence(self, request, queryset):
         """Aumenta confiança em 0.1."""
         for knowledge in queryset:
             knowledge.confidence_score = min(1.0, knowledge.confidence_score + 0.1)
             knowledge.save()
         self.message_user(request, f"⬆️ Confiança aumentada para {queryset.count()} conhecimento(s).")
-    increase_confidence.short_description = "⬆️ Aumentar confiança (+0.1)"
 
+    @admin.action(description="⬇️ Diminuir confiança (-0.1)", permissions=('change',))
     def decrease_confidence(self, request, queryset):
         """Diminui confiança em 0.1."""
         for knowledge in queryset:
             knowledge.confidence_score = max(0.0, knowledge.confidence_score - 0.1)
             knowledge.save()
         self.message_user(request, f"⬇️ Confiança diminuída para {queryset.count()} conhecimento(s).")
-    decrease_confidence.short_description = "⬇️ Diminuir confiança (-0.1)"

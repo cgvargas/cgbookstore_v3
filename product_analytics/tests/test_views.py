@@ -10,7 +10,10 @@ import datetime
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
+from product_analytics.models import AnalyticsSession
 
 
 class DashboardViewTest(TestCase):
@@ -26,6 +29,16 @@ class DashboardViewTest(TestCase):
             username="admin_analytics",
             password="adminpassword",
             email="admin@test.com",
+            is_staff=True
+        )
+        ct = ContentType.objects.get_for_model(AnalyticsSession)
+        view_perm = Permission.objects.get(content_type=ct, codename="view_analyticssession")
+        self.staff_user.user_permissions.add(view_perm)
+
+        self.restricted_staff_user = self.User.objects.create_user(
+            username="staff_sem_perm",
+            password="staffpassword",
+            email="staff_no_perm@test.com",
             is_staff=True
         )
         self.normal_user = self.User.objects.create_user(
@@ -48,8 +61,14 @@ class DashboardViewTest(TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 302)
 
+    def test_restricted_staff_without_permission_forbidden(self):
+        """Staff sem permissão de Product Analytics deve receber 403."""
+        self.client.login(username="staff_sem_perm", password="staffpassword")
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+
     def test_staff_user_access_allowed(self):
-        """Usuário do staff deve conseguir acessar com sucesso."""
+        """Usuário do staff com permissão deve conseguir acessar com sucesso."""
         self.client.login(username="admin_analytics", password="adminpassword")
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)

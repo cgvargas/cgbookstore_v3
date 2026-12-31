@@ -305,7 +305,10 @@ class ImageRightsRecordAdmin(admin.ModelAdmin):
         return "—"
     disputes_count_badge.short_description = "Contestações"
 
-    @admin.action(description="⛔ Suspender exibição pública (public_display_allowed=False, audit_status='restricted')")
+    @admin.action(
+        description="⛔ Suspender exibição pública (public_display_allowed=False, audit_status='restricted')",
+        permissions=('change',),
+    )
     def action_suspend_public_display(self, request, queryset):
         count = 0
         for record in queryset:
@@ -313,7 +316,10 @@ class ImageRightsRecordAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} ativo(s) suspenso(s) preventivamente da exibição pública.", messages.WARNING)
 
-    @admin.action(description="🟢 Restaurar exibição pública (public_display_allowed=True)")
+    @admin.action(
+        description="🟢 Restaurar exibição pública (public_display_allowed=True)",
+        permissions=('change',),
+    )
     def action_restore_public_display(self, request, queryset):
         success_count = 0
         failed_msgs = []

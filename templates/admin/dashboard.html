@@ -356,6 +356,7 @@
             <p>Visão geral do sistema - Bem-vindo, {{ user.get_full_name|default:user.username }}</p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% if admin_perms.can_view_product_analytics %}
             <a href="{% url 'product_analytics:dashboard' %}" style="background: linear-gradient(135deg, #6366f1, #a855f7);
                       padding: 12px 24px;
                       border-radius: 6px;
@@ -367,6 +368,7 @@
                       box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);">
                 📈 Product Analytics
             </a>
+            {% endif %}
             <a href="{% url 'core:home' %}" style="background: rgba(255,255,255,0.2);
                       padding: 12px 24px;
                       border-radius: 6px;
@@ -383,6 +385,7 @@
 
 <!-- ESTATÍSTICAS PRINCIPAIS -->
 <div class="stats-grid">
+    {% if admin_perms.can_view_book %}
     <a href="{% url 'admin:core_book_changelist' %}" class="stat-card-link">
         <div class="stat-card">
             <div class="stat-card-header">
@@ -397,7 +400,9 @@
             <div class="stat-card-label" style="margin-top: 5px;">{{ cover_stats.percentage }}% com capa</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_author %}
     <a href="{% url 'admin:core_author_changelist' %}" class="stat-card-link">
         <div class="stat-card success">
             <div class="stat-card-header">
@@ -408,7 +413,9 @@
             <div class="stat-card-label">Autores cadastrados</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_category %}
     <a href="{% url 'admin:core_category_changelist' %}" class="stat-card-link">
         <div class="stat-card info">
             <div class="stat-card-header">
@@ -419,7 +426,9 @@
             <div class="stat-card-label">Categorias ativas</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_event %}
     <a href="{% url 'admin:core_event_changelist' %}" class="stat-card-link">
         <div class="stat-card warning">
             <div class="stat-card-header">
@@ -430,7 +439,9 @@
             <div class="stat-card-label">Próximos eventos</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_section %}
     <a href="{% url 'admin:core_section_changelist' %}" class="stat-card-link">
         <div class="stat-card">
             <div class="stat-card-header">
@@ -441,7 +452,9 @@
             <div class="stat-card-label">Seções na home</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_video %}
     <a href="{% url 'admin:core_video_changelist' %}" class="stat-card-link">
         <div class="stat-card info">
             <div class="stat-card-header">
@@ -452,7 +465,9 @@
             <div class="stat-card-label">Vídeos cadastrados</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_new_authors %}
     <!-- NEW AUTHORS CARD -->
     <a href="{% url 'admin:new_authors_authorbook_changelist' %}" class="stat-card-link">
         <div class="stat-card success">
@@ -464,7 +479,9 @@
             <div class="stat-card-label">{{ new_authors_stats.total_authors|default:0 }} autores • {{ new_authors_stats.total_chapters|default:0 }} capítulos</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_news %}
     <!-- NOTÍCIAS/JORNAL LITERÁRIO CARD -->
     <a href="{% url 'admin:news_article_changelist' %}" class="stat-card-link">
         <div class="stat-card" style="border-left-color: #e74c3c;">
@@ -476,8 +493,9 @@
             <div class="stat-card-label">{{ news_stats.published_articles|default:0 }} publicadas • {{ news_stats.total_quizzes|default:0 }} quizzes</div>
         </div>
     </a>
+    {% endif %}
 
-    {% if chatbot_stats %}
+    {% if admin_perms.can_view_chat_session %}
     <!-- CHATBOT LITERÁRIO CARD -->
     <a href="{% url 'admin:chatbot_literario_chatsession_changelist' %}" class="stat-card-link">
         <div class="stat-card info">
@@ -491,7 +509,7 @@
     </a>
     {% endif %}
 
-    {% if finance_stats %}
+    {% if admin_perms.can_view_subscription and finance_stats %}
     <!-- FINANCE STATISTICS -->
     <a href="{% url 'admin:finance_subscription_changelist' %}" class="stat-card-link">
         <div class="stat-card success">
@@ -503,7 +521,9 @@
             <div class="stat-card-label">Premium ativos</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_campaign and campaign_stats %}
     <a href="{% url 'admin:finance_campaign_changelist' %}" class="stat-card-link">
         <div class="stat-card warning">
             <div class="stat-card-header">
@@ -514,7 +534,9 @@
             <div class="stat-card-label">Campanhas em andamento</div>
         </div>
     </a>
+    {% endif %}
 
+    {% if admin_perms.can_view_campaigngrant and campaign_stats %}
     <a href="{% url 'admin:finance_campaigngrant_changelist' %}" class="stat-card-link">
         <div class="stat-card info">
             <div class="stat-card-header">
@@ -528,45 +550,54 @@
     {% endif %}
 </div>
 
-<!-- NAVEGAÇÃO APPS ADMIN -->
+<!-- NAVEGAÇÃO APPS ADMIN (filtrada pelas permissões do usuário) -->
+{% if available_apps %}
 <div class="content-section">
     <div class="section-header">
         <h2 class="section-title">📂 Aplicações do Sistema</h2>
     </div>
-    <div class="quick-actions" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
-        <a href="{% url 'admin:app_list' 'auth' %}" class="action-btn" style="background: #6f42c1; min-height: 70px; padding: 15px 10px;">
-            🔐 Autenticação e Autorização
+    <div class="quick-actions" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+        {% for app in available_apps %}
+        <a href="{{ app.app_url }}" class="action-btn" style="min-height: 70px; padding: 15px 10px;">
+            {{ app.name }}
         </a>
-        <a href="{% url 'admin:app_list' 'accounts' %}" class="action-btn" style="background: #17a2b8; min-height: 70px; padding: 15px 10px;">
-            👤 Contas
-        </a>
-        <a href="{% url 'admin:app_list' 'core' %}" class="action-btn" style="background: #fd7e14; min-height: 70px; padding: 15px 10px;">
-            📦 Core
-        </a>
-        {% if chatbot_stats %}
-        <a href="{% url 'admin:app_list' 'chatbot_literario' %}" class="action-btn" style="background: #00bcd4; min-height: 70px; padding: 15px 10px;">
-            🤖 Chatbot Literário
-        </a>
-        {% endif %}
-        <a href="{% url 'admin:app_list' 'debates' %}" class="action-btn" style="background: #e83e8c; min-height: 70px; padding: 15px 10px;">
-            💬 Debates
-        </a>
-        {% if finance_stats %}
-        <a href="{% url 'admin:app_list' 'finance' %}" class="action-btn" style="background: #28a745; min-height: 70px; padding: 15px 10px;">
-            💰 Finance
-        </a>
-        {% endif %}
-        <a href="{% url 'admin:app_list' 'new_authors' %}" class="action-btn" style="background: #8b5cf6; min-height: 70px; padding: 15px 10px;">
-            ✨ Autores Emergentes
-        </a>
-        <a href="{% url 'admin:app_list' 'news' %}" class="action-btn" style="background: #e74c3c; min-height: 70px; padding: 15px 10px;">
-            📰 News
-        </a>
-        <a href="{% url 'admin:app_list' 'recommendations' %}" class="action-btn" style="background: #ffc107; min-height: 70px; padding: 15px 10px;">
-            🎯 Recomendações
-        </a>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+        {% for app in available_apps %}
+        <div style="background: #1a1a1a; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+            <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 6px;">
+                <a href="{{ app.app_url }}" style="color: #5a9ab8; text-decoration: none;">{{ app.name }}</a>
+            </div>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for model in app.models %}
+                <li style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #262626; font-size: 13px;">
+                    {% if model.admin_url %}
+                    <a href="{{ model.admin_url }}" style="color: var(--text-primary); text-decoration: none;">{{ model.name }}</a>
+                    {% else %}
+                    <span style="color: var(--text-secondary);">{{ model.name }}</span>
+                    {% endif %}
+                    <span style="display: flex; gap: 8px;">
+                        {% if model.add_url %}
+                        <a href="{{ model.add_url }}" style="color: #28a745; text-decoration: none; font-weight: 600;">+ Adicionar</a>
+                        {% endif %}
+                        {% if model.admin_url %}
+                            {% if model.perms.change %}
+                            <a href="{{ model.admin_url }}" style="color: #5a9ab8; text-decoration: none;">Modificar</a>
+                            {% elif model.perms.view %}
+                            <a href="{{ model.admin_url }}" style="color: #17a2b8; text-decoration: none;">Visualizar</a>
+                            {% endif %}
+                        {% endif %}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
     </div>
 </div>
+{% endif %}
 
 <!-- AÇÕES RÁPIDAS + ACESSO RÁPIDO (lado a lado) -->
 
@@ -577,56 +608,80 @@
             <h2 class="section-title">⚡ Ações Rápidas</h2>
         </div>
         <div class="quick-actions" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+            {% if admin_perms.can_add_book %}
             <a href="{% url 'admin:core_book_add' %}" class="action-btn">
                 📚 Adicionar Livro
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_event %}
             <a href="{% url 'admin:core_event_add' %}" class="action-btn">
                 📅 Criar Evento
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_section %}
             <a href="{% url 'admin:core_section_add' %}" class="action-btn">
                 🎨 Nova Seção
             </a>
-            {% if finance_stats %}
+            {% endif %}
+            {% if admin_perms.can_add_campaign %}
             <a href="{% url 'admin:finance_campaign_add' %}" class="action-btn" style="background: #ff6b6b;">
                 🎁 Criar Campanha
             </a>
             {% endif %}
+            {% if admin_perms.can_add_author %}
             <a href="{% url 'admin:core_author_add' %}" class="action-btn">
                 ✍️ Adicionar Autor
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_video %}
             <a href="{% url 'admin:core_video_add' %}" class="action-btn">
                 🎥 Adicionar Vídeo
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_article %}
             <a href="{% url 'admin:news_article_add' %}" class="action-btn" style="background: #e74c3c;">
                 📰 Publicar Notícia
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_quiz %}
             <a href="{% url 'admin:news_quiz_add' %}" class="action-btn" style="background: #3498db;">
                 🎯 Criar Quiz
             </a>
+            {% endif %}
+            {% if admin_perms.can_add_authorbook %}
             <a href="{% url 'admin:new_authors_authorbook_add' %}" class="action-btn success" style="background: #8b5cf6;">
                 ✨ Autor Emergente
             </a>
-            {% if chatbot_stats %}
+            {% endif %}
+            {% if admin_perms.can_add_chatbot_knowledge %}
             <a href="{% url 'admin:chatbot_literario_chatbotknowledge_add' %}" class="action-btn"
                 style="background: #17a2b8;">
                 🧠 Conhecimento Chatbot
             </a>
             {% endif %}
+            {% if admin_perms.can_view_reports %}
             <a href="{% url 'admin_tools:reports_dashboard' %}" class="action-btn" style="background: #667eea;">
                 📊 Relatórios
             </a>
+            {% endif %}
+            {% if admin_perms.can_view_product_analytics %}
             <a href="{% url 'product_analytics:dashboard' %}" class="action-btn" style="background: linear-gradient(135deg, #6366f1, #a855f7);">
                 📈 Product Analytics
             </a>
+            {% endif %}
+            {% if admin_perms.can_edit_image_rights %}
             <a href="{% url 'copyright_batch_review_groups' %}" class="action-btn" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">
                 📦 Revisão em Lote
             </a>
+            {% endif %}
+            {% if admin_perms.can_view_image_rights %}
             <a href="{% url 'copyright_audit_dashboard' %}" class="action-btn" style="background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);">
                 🛡️ Auditoria de Imagens
             </a>
             <a href="{% url 'copyright_audit_queue' %}" class="action-btn" style="background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);">
                 📋 Fila de Auditoria
             </a>
+            {% endif %}
         </div>
     </div>
 
@@ -636,57 +691,39 @@
             <h2 class="section-title">🔗 Acesso Rápido Admin</h2>
         </div>
         <div class="quick-actions" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
-            <a href="{% url 'admin:auth_user_changelist' %}" class="action-btn" style="background: #6f42c1;">
-                👥 Autenticação
+            {% for app in available_apps %}
+            <a href="{{ app.app_url }}" class="action-btn">
+                📂 {{ app.name }}
             </a>
-            <a href="{% url 'admin:app_list' 'core' %}" class="action-btn" style="background: #fd7e14;">
-                📦 Core
-            </a>
-            {% if finance_stats %}
-            <a href="{% url 'admin:app_list' 'finance' %}" class="action-btn" style="background: #28a745;">
-                💰 Finanças
-            </a>
-            {% endif %}
-            <a href="{% url 'admin:app_list' 'accounts' %}" class="action-btn" style="background: #17a2b8;">
-                👤 Contas
-            </a>
-            <a href="{% url 'admin:app_list' 'recommendations' %}" class="action-btn" style="background: #ffc107;">
-                🎯 Recomendações
-            </a>
-            <a href="{% url 'admin:app_list' 'debates' %}" class="action-btn" style="background: #e83e8c;">
-                💬 Debates
-            </a>
-            <a href="{% url 'admin:app_list' 'new_authors' %}" class="action-btn" style="background: #8b5cf6;">
-                ✨ Autores Emergentes
-            </a>
-            <a href="{% url 'admin:app_list' 'news' %}" class="action-btn" style="background: #e74c3c;">
-                📰 Notícias
-            </a>
-            {% if chatbot_stats %}
-            <a href="{% url 'admin:app_list' 'chatbot_literario' %}" class="action-btn" style="background: #17a2b8;">
-                🤖 Chatbot
-            </a>
-            {% endif %}
+            {% endfor %}
+            {% if admin_perms.can_view_image_rights %}
             <a href="{% url 'admin:core_imagerightsrecord_changelist' %}" class="action-btn" style="background: #0d9488; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);">
                 🛡️ Direitos de Imagem
-            </a>
-            <a href="{% url 'copyright_batch_review_groups' %}" class="action-btn" style="background: #059669; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);">
-                📦 Revisão em Lote
             </a>
             <a href="{% url 'copyright_compliance_map' %}" class="action-btn" style="background: #2563eb; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
                 🗺️ Mapa Conformidade
             </a>
+            {% endif %}
+            {% if admin_perms.can_edit_image_rights %}
+            <a href="{% url 'copyright_batch_review_groups' %}" class="action-btn" style="background: #059669; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);">
+                📦 Revisão em Lote
+            </a>
+            {% endif %}
+            {% if admin_perms.can_view_image_rights_log %}
             <a href="{% url 'admin:core_imagerightsauditlog_changelist' %}" class="action-btn" style="background: #475569; box-shadow: 0 4px 12px rgba(71, 85, 105, 0.25);">
                 📜 Logs Auditoria
             </a>
+            {% endif %}
         </div>
     </div>
 </div>
 
 
 <!-- ÚLTIMOS LIVROS + PRÓXIMOS EVENTOS -->
+{% if admin_perms.can_view_book or admin_perms.can_view_event %}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px;">
 
+    {% if admin_perms.can_view_book %}
     <!-- ÚLTIMOS LIVROS -->
     <div class="content-section">
         <div class="section-header">
@@ -716,7 +753,9 @@
             {% endfor %}
         </ul>
     </div>
+    {% endif %}
 
+    {% if admin_perms.can_view_event %}
     <!-- PRÓXIMOS EVENTOS -->
     <div class="content-section">
         <div class="section-header">
@@ -739,12 +778,15 @@
             {% endfor %}
         </ul>
     </div>
+    {% endif %}
 </div>
+{% endif %}
 
-{% if finance_stats %}
+{% if admin_perms.can_view_subscription or admin_perms.can_view_campaign %}
 <!-- FINANCE SECTION: ASSINATURAS + CAMPANHAS -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-top: 25px;">
 
+    {% if admin_perms.can_view_subscription %}
     <!-- ASSINATURAS RECENTES -->
     <div class="content-section">
         <div class="section-header">
@@ -772,7 +814,9 @@
             {% endfor %}
         </ul>
     </div>
+    {% endif %}
 
+    {% if admin_perms.can_view_campaign %}
     <!-- CAMPANHAS ATIVAS -->
     <div class="content-section">
         <div class="section-header">
@@ -796,13 +840,15 @@
             {% endfor %}
         </ul>
     </div>
+    {% endif %}
 </div>
 {% endif %}
 
-{% if chatbot_stats %}
+{% if admin_perms.can_view_chat_session or admin_perms.can_view_chatbot_knowledge %}
 <!-- CHATBOT LITERÁRIO SECTION: CONVERSAS + KNOWLEDGE BASE -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-top: 25px;">
 
+    {% if admin_perms.can_view_chat_session %}
     <!-- CONVERSAS RECENTES -->
     <div class="content-section">
         <div class="section-header">
@@ -831,7 +877,9 @@
             {% endfor %}
         </ul>
     </div>
+    {% endif %}
 
+    {% if admin_perms.can_view_chatbot_knowledge %}
     <!-- KNOWLEDGE BASE STATS -->
     <div class="content-section">
         <div class="section-header">
@@ -854,6 +902,7 @@
 
         <!-- Activity Stats -->
         <div style="padding: 15px; background: #1a1a1a; border-radius: 8px; border: 1px solid #333;">
+            {% if admin_perms.can_view_chat_session %}
             <div style="margin-bottom: 12px;">
                 <span style="color: var(--text-secondary); font-size: 13px;">📊 Total de Conversas:</span>
                 <span style="color: var(--text-primary); font-weight: 600; float: right;">{{ chatbot_stats.total_sessions|default:0 }}</span>
@@ -866,6 +915,7 @@
                 <span style="color: var(--text-secondary); font-size: 13px;">✏️ Respostas Corrigidas:</span>
                 <span style="color: var(--warning-color); font-weight: 600; float: right;">{{ chatbot_stats.corrected_messages|default:0 }}</span>
             </div>
+            {% endif %}
             {% if chatbot_stats.top_knowledge %}
             <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #333;">
                 <div style="color: var(--text-secondary); font-size: 12px; margin-bottom: 8px;">🏆 Conhecimento Mais
@@ -881,9 +931,11 @@
             {% endif %}
         </div>
     </div>
+    {% endif %}
 </div>
 {% endif %}
 
+{% if admin_perms.has_any_chart %}
 <!-- SEÇÃO DE GRÁFICOS -->
 <div class="content-section" style="margin-top: 30px;">
     <div class="section-header">
@@ -893,6 +945,7 @@
     <div
         style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-top: 20px;">
 
+        {% if admin_perms.can_view_book %}
         <!-- Gráfico: Livros por Categoria -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -901,7 +954,9 @@
                 <canvas id="booksByCategoryChart"></canvas>
             </div>
         </div>
+        {% endif %}
 
+        {% if admin_perms.can_view_event %}
         <!-- Gráfico: Eventos por Status -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -910,7 +965,9 @@
                 <canvas id="eventsByStatusChart"></canvas>
             </div>
         </div>
+        {% endif %}
 
+        {% if admin_perms.can_view_book %}
         <!-- Gráfico: Origem das Capas -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -919,8 +976,9 @@
                 <canvas id="coverSourceChart"></canvas>
             </div>
         </div>
+        {% endif %}
 
-        {% if finance_stats %}
+        {% if admin_perms.can_view_subscription and finance_stats %}
         <!-- Gráfico: Crescimento de Assinaturas -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -932,6 +990,7 @@
         </div>
         {% endif %}
 
+        {% if admin_perms.can_view_user %}
         <!-- Gráfico: Crescimento de Usuários -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -940,7 +999,9 @@
                 <canvas id="userRegistrationChart"></canvas>
             </div>
         </div>
+        {% endif %}
 
+        {% if admin_perms.can_view_subscription and finance_stats %}
         <!-- Gráfico: Cancelamentos -->
         <div
             style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px;">
@@ -949,12 +1010,14 @@
                 <canvas id="cancellationChart"></canvas>
             </div>
         </div>
+        {% endif %}
 
     </div>
 </div>
 
 <!-- Dados para os gráficos (JSON) -->
 <script>
+    {% if admin_perms.can_view_book %}
     // Dados: Livros por Categoria
     window.booksByCategoryData = {
         labels: [
@@ -970,15 +1033,6 @@
 
     };
 
-    // Dados: Eventos por Status
-    window.eventsByStatusData = {
-        upcoming: {{ event_stats.upcoming }},
-    happening: {{ event_stats.happening }},
-    finished: {{ event_stats.finished }}
-    };
-
-    console.log('📊 Dados de Eventos:', window.eventsByStatusData);
-
     // Dados: Origem das Capas
     window.coverSourceData = {
         from_google: Number("{{ cover_stats.from_google }}"),
@@ -986,9 +1040,18 @@
         total: Number("{{ stats.total_books }}"),
         percentage: Number("{{ cover_stats.percentage }}".replace(',', '.'))
     };
-    console.log('📊 Dados de Capas:', window.coverSourceData);
+    {% endif %}
 
-    {% if finance_stats %}
+    {% if admin_perms.can_view_event %}
+    // Dados: Eventos por Status
+    window.eventsByStatusData = {
+        upcoming: {{ event_stats.upcoming }},
+    happening: {{ event_stats.happening }},
+    finished: {{ event_stats.finished }}
+    };
+    {% endif %}
+
+    {% if admin_perms.can_view_subscription and finance_stats %}
     // Dados: Crescimento de Assinaturas
     window.subscriptionGrowthData = {
         labels: [
@@ -1003,23 +1066,6 @@
         ]
 
     };
-    console.log('📊 Dados de Assinaturas:', window.subscriptionGrowthData);
-    {% endif %}
-
-    // Dados: Crescimento de Usuários
-    window.userRegistrationData = {
-        labels: [
-            {% for item in user_registration_data %}
-            "{{ item.month }}"{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        ],
-        values: [
-            {% for item in user_registration_data %}
-            {{ item.count }}{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        ]
-    };
-    console.log('📊 Dados de Usuários:', window.userRegistrationData);
 
     // Dados: Cancelamentos
     window.cancellationData = {
@@ -1034,10 +1080,27 @@
             {% endfor %}
         ]
     };
-    console.log('📊 Dados de Cancelamentos:', window.cancellationData);
+    {% endif %}
+
+    {% if admin_perms.can_view_user %}
+    // Dados: Crescimento de Usuários
+    window.userRegistrationData = {
+        labels: [
+            {% for item in user_registration_data %}
+            "{{ item.month }}"{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        ],
+        values: [
+            {% for item in user_registration_data %}
+            {{ item.count }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        ]
+    };
+    {% endif %}
 </script>
 
 <!-- Admin Charts Script -->
 <script src="{% static 'js/admin-charts.js' %}"></script>
+{% endif %}
 
 {% endblock %}

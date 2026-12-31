@@ -38,7 +38,7 @@ class AffiliatePartnerAdmin(admin.ModelAdmin):
     ordering = ('-prioridade', 'nome')
     actions = ['make_active', 'make_inactive']
 
-    @admin.action(description="Ativar parceiros selecionados")
+    @admin.action(description="Ativar parceiros selecionados", permissions=('change',))
     def make_active(self, request, queryset):
         rows_updated = queryset.update(ativo=True)
         if rows_updated == 1:
@@ -47,7 +47,7 @@ class AffiliatePartnerAdmin(admin.ModelAdmin):
             message_bit = f"{rows_updated} parceiros comerciais foram"
         self.message_user(request, f"{message_bit} marcado(s) como ativo(s) com sucesso.")
 
-    @admin.action(description="Desativar parceiros selecionados")
+    @admin.action(description="Desativar parceiros selecionados", permissions=('change',))
     def make_inactive(self, request, queryset):
         rows_updated = queryset.update(ativo=False)
         if rows_updated == 1:

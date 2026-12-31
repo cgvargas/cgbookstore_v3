@@ -179,6 +179,7 @@ class EmergingAuthorAdmin(admin.ModelAdmin):
 
     actions = ['approve_authors', 'reject_authors', 'set_reviewing', 'suspend_authors']
 
+    @admin.action(description='✅ Aprovar autores selecionados', permissions=('change',))
     def approve_authors(self, request, queryset):
         """Aprova autores selecionados"""
         count = 0
@@ -202,8 +203,8 @@ class EmergingAuthorAdmin(admin.ModelAdmin):
 
         if count > 0:
             self.message_user(request, f'{count} autor(es) aprovado(s) com sucesso.', messages.SUCCESS)
-    approve_authors.short_description = '✅ Aprovar autores selecionados'
 
+    @admin.action(description='❌ Rejeitar autores selecionados', permissions=('change',))
     def reject_authors(self, request, queryset):
         """Rejeita autores selecionados"""
         count = queryset.update(
@@ -213,19 +214,18 @@ class EmergingAuthorAdmin(admin.ModelAdmin):
             is_verified=False
         )
         self.message_user(request, f'{count} autor(es) rejeitado(s).', messages.WARNING)
-    reject_authors.short_description = '❌ Rejeitar autores selecionados'
 
+    @admin.action(description='🔍 Colocar em análise', permissions=('change',))
     def set_reviewing(self, request, queryset):
         """Coloca autores em análise"""
         count = queryset.update(status='reviewing', is_active=False)
         self.message_user(request, f'{count} autor(es) colocado(s) em análise.', messages.INFO)
-    set_reviewing.short_description = '🔍 Colocar em análise'
 
+    @admin.action(description='🚫 Suspender autores', permissions=('change',))
     def suspend_authors(self, request, queryset):
         """Suspende autores"""
         count = queryset.update(status='suspended', is_active=False, is_verified=False)
         self.message_user(request, f'{count} autor(es) suspenso(s).', messages.ERROR)
-    suspend_authors.short_description = '🚫 Suspender autores'
 
 
 class ChapterInline(admin.TabularInline):
@@ -307,15 +307,15 @@ class AuthorBookAdmin(admin.ModelAdmin):
 
     actions = ['publish_books', 'archive_books']
 
+    @admin.action(description='Publicar livros selecionados', permissions=('change',))
     def publish_books(self, request, queryset):
         queryset.update(status='published')
         self.message_user(request, f'{queryset.count()} livros publicados com sucesso.')
-    publish_books.short_description = 'Publicar livros selecionados'
 
+    @admin.action(description='Arquivar livros selecionados', permissions=('change',))
     def archive_books(self, request, queryset):
         queryset.update(status='archived')
         self.message_user(request, f'{queryset.count()} livros arquivados.')
-    archive_books.short_description = 'Arquivar livros selecionados'
 
 
 @admin.register(Chapter)
@@ -359,15 +359,15 @@ class ChapterAdmin(admin.ModelAdmin):
 
     actions = ['publish_chapters', 'unpublish_chapters']
 
+    @admin.action(description='Publicar capítulos selecionados', permissions=('change',))
     def publish_chapters(self, request, queryset):
         queryset.update(is_published=True)
         self.message_user(request, f'{queryset.count()} capítulos publicados com sucesso.')
-    publish_chapters.short_description = 'Publicar capítulos selecionados'
 
+    @admin.action(description='Despublicar capítulos selecionados', permissions=('change',))
     def unpublish_chapters(self, request, queryset):
         queryset.update(is_published=False)
         self.message_user(request, f'{queryset.count()} capítulos despublicados.')
-    unpublish_chapters.short_description = 'Despublicar capítulos selecionados'
 
 
 @admin.register(AuthorBookReview)
@@ -412,20 +412,20 @@ class AuthorBookReviewAdmin(admin.ModelAdmin):
 
     actions = ['approve_reviews', 'disapprove_reviews', 'feature_reviews']
 
+    @admin.action(description='Aprovar avaliações selecionadas', permissions=('change',))
     def approve_reviews(self, request, queryset):
         queryset.update(is_approved=True)
         self.message_user(request, f'{queryset.count()} avaliações aprovadas.')
-    approve_reviews.short_description = 'Aprovar avaliações selecionadas'
 
+    @admin.action(description='Reprovar avaliações selecionadas', permissions=('change',))
     def disapprove_reviews(self, request, queryset):
         queryset.update(is_approved=False)
         self.message_user(request, f'{queryset.count()} avaliações reprovadas.')
-    disapprove_reviews.short_description = 'Reprovar avaliações selecionadas'
 
+    @admin.action(description='Destacar avaliações selecionadas', permissions=('change',))
     def feature_reviews(self, request, queryset):
         queryset.update(is_featured=True)
         self.message_user(request, f'{queryset.count()} avaliações destacadas.')
-    feature_reviews.short_description = 'Destacar avaliações selecionadas'
 
 
 @admin.register(BookFollower)
@@ -536,15 +536,15 @@ class PublisherProfileAdmin(admin.ModelAdmin):
 
     actions = ['verify_publishers', 'unverify_publishers']
 
+    @admin.action(description='Verificar editoras selecionadas', permissions=('change',))
     def verify_publishers(self, request, queryset):
         queryset.update(is_verified=True)
         self.message_user(request, f'{queryset.count()} editoras verificadas com sucesso.')
-    verify_publishers.short_description = 'Verificar editoras selecionadas'
 
+    @admin.action(description='Remover verificação', permissions=('change',))
     def unverify_publishers(self, request, queryset):
         queryset.update(is_verified=False)
         self.message_user(request, f'{queryset.count()} editoras desverificadas.')
-    unverify_publishers.short_description = 'Remover verificação'
 
 
 @admin.register(PublisherInterest)

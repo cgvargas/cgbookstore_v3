@@ -364,7 +364,10 @@ class LiteraryUniverseAdmin(admin.ModelAdmin):
     
     # === AÇÃO: DUPLICAR UNIVERSO ===
     
-    @admin.action(description='📋 Duplicar universo(s) selecionado(s)')
+    @admin.action(
+        description='📋 Duplicar universo(s) selecionado(s)',
+        permissions=('add',),
+    )
     def duplicate_universe(self, request, queryset):
         """Cria cópias dos universos selecionados com relacionamentos vazios."""
         for universe in queryset:

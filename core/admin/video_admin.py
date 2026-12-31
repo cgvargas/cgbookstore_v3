@@ -165,7 +165,10 @@ class VideoAdmin(admin.ModelAdmin):
         )
     status_badge.short_description = "Saúde"
 
-    @admin.action(description="🩺 Verificar disponibilidade/saúde das mídias selecionadas")
+    @admin.action(
+        description="🩺 Verificar disponibilidade/saúde das mídias selecionadas",
+        permissions=('change',),
+    )
     def check_selected_media_health(self, request, queryset):
         count = 0
         for video in queryset:
@@ -173,7 +176,10 @@ class VideoAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"Saúde de {count} mídia(s) verificada(s) com sucesso.", level=messages.SUCCESS)
 
-    @admin.action(description="⭐ Confirmar e marcar canais selecionados como Oficiais")
+    @admin.action(
+        description="⭐ Confirmar e marcar canais selecionados como Oficiais",
+        permissions=('change',),
+    )
     def mark_official_verified(self, request, queryset):
         updated = queryset.update(
             is_official_channel=True,

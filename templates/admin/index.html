@@ -113,6 +113,7 @@
 {% endblock %}
 
 {% block content %}
+{% if user.is_superuser or perms.core.view_imagerightsrecord or perms.core.change_imagerightsrecord %}
 <div class="dashboard-section">
     <h2 class="dashboard-section-title">🛡️ Governança de Ativos Visuais e Direitos Autorais</h2>
 
@@ -126,6 +127,7 @@
             </p>
         </a>
 
+        {% if user.is_superuser or perms.core.change_imagerightsrecord %}
         <!-- Card: Revisão em Lote (Fase 3B) -->
         <a href="{% url 'copyright_batch_review_groups' %}" class="dashboard-card success">
             <div class="dashboard-card-icon">📦</div>
@@ -134,6 +136,7 @@
                 Resolução e enriquecimento em massa de direitos autorais por grupos de Editoras, Autores e Domínio Público.
             </p>
         </a>
+        {% endif %}
 
         <!-- Card: Fila de Auditoria -->
         <a href="{% url 'copyright_audit_queue' %}" class="dashboard-card warning">
@@ -154,11 +157,14 @@
         </a>
     </div>
 </div>
+{% endif %}
 
+{% if user.is_superuser or perms.core.view_book or perms.core.view_author or perms.core.view_video or perms.core.view_event or perms.finance.view_subscription or perms.accounts.view_accountdeletion or perms.accounts.view_userprofile or perms.accounts.view_campaignnotification or perms.accounts.view_readingprogress %}
 <div class="dashboard-section">
     <h2 class="dashboard-section-title">📊 Dashboards e Análises</h2>
 
     <div class="dashboard-cards">
+        {% if user.is_superuser or perms.core.view_book or perms.core.view_author or perms.core.view_video or perms.core.view_event or perms.finance.view_subscription %}
         <!-- Card: Dashboard de Relatórios -->
         <a href="{% url 'admin_tools:reports_dashboard' %}" class="dashboard-card info">
             <div class="dashboard-card-icon">📊</div>
@@ -168,7 +174,9 @@
                 de relatórios em CSV e Markdown.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.accounts.view_accountdeletion %}
         <!-- Card: Dashboard de Exclusões -->
         <a href="{% url 'admin:account_deletion_dashboard' %}" class="dashboard-card danger">
             <div class="dashboard-card-icon">💔</div>
@@ -178,7 +186,9 @@
                 estatísticas e tendências.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.accounts.view_userprofile %}
         <!-- Card: Usuários Premium -->
         <a href="/admin/accounts/userprofile/?is_premium__exact=1" class="dashboard-card warning">
             <div class="dashboard-card-icon">👑</div>
@@ -187,7 +197,9 @@
                 Visualize e gerencie todos os usuários com assinatura Premium ativa.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.accounts.view_campaignnotification %}
         <!-- Card: Notificações de Campanha -->
         <a href="/admin/accounts/campaignnotification/" class="dashboard-card info">
             <div class="dashboard-card-icon">📢</div>
@@ -196,7 +208,9 @@
                 Gerencie notificações e campanhas de marketing para usuários.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.accounts.view_readingprogress %}
         <!-- Card: Estatísticas de Leitura -->
         <a href="/admin/accounts/readingprogress/" class="dashboard-card success">
             <div class="dashboard-card-icon">📚</div>
@@ -205,13 +219,17 @@
                 Acompanhe o progresso de leitura dos usuários e engajamento.
             </p>
         </a>
+        {% endif %}
     </div>
 </div>
+{% endif %}
 
+{% if user.is_superuser or perms.core.add_book or perms.core.view_banner or perms.auth.view_user or perms.accounts.view_bookreview or perms.core.change_imagerightsrecord %}
 <div class="dashboard-section">
     <h2 class="dashboard-section-title">⚡ Ações Rápidas</h2>
 
     <div class="dashboard-cards">
+        {% if user.is_superuser or perms.core.add_book %}
         <!-- Card: Adicionar Livro -->
         <a href="/admin/core/book/add/" class="dashboard-card info">
             <div class="dashboard-card-icon">➕</div>
@@ -220,7 +238,9 @@
                 Cadastre um novo livro na biblioteca.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.core.view_banner or perms.core.change_banner %}
         <!-- Card: Gerenciar Banners -->
         <a href="/admin/core/banner/" class="dashboard-card warning">
             <div class="dashboard-card-icon">🎨</div>
@@ -229,7 +249,9 @@
                 Configure os banners da página inicial.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.auth.view_user or perms.auth.change_user %}
         <!-- Card: Ver Usuários -->
         <a href="/admin/auth/user/" class="dashboard-card success">
             <div class="dashboard-card-icon">👥</div>
@@ -238,7 +260,9 @@
                 Visualize e gerencie todos os usuários da plataforma.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.accounts.view_bookreview or perms.accounts.change_bookreview %}
         <!-- Card: Avaliações de Livros -->
         <a href="/admin/accounts/bookreview/" class="dashboard-card info">
             <div class="dashboard-card-icon">⭐</div>
@@ -247,7 +271,9 @@
                 Modere avaliações e comentários dos usuários.
             </p>
         </a>
+        {% endif %}
 
+        {% if user.is_superuser or perms.core.change_imagerightsrecord %}
         <!-- Card: Revisão em Lote de Imagens -->
         <a href="{% url 'copyright_batch_review_groups' %}" class="dashboard-card success">
             <div class="dashboard-card-icon">📦</div>
@@ -256,8 +282,10 @@
                 Regularize e enriqueça direitos de imagem em massa.
             </p>
         </a>
+        {% endif %}
     </div>
 </div>
+{% endif %}
 
 {{ block.super }}
 {% endblock %}

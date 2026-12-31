@@ -2,18 +2,18 @@ import os
 import uuid
 import logging
 from django.http import JsonResponse
-from django.contrib.admin.views.decorators import staff_member_required
 from django.views.decorators.http import require_http_methods
 from django.utils.text import slugify
 from django.conf import settings
 
 from core.services.ai_book_assistant import AIBookAssistantService
 from core.models import Author, Category
+from core.utils.admin_permissions import staff_permission_required
 
 logger = logging.getLogger(__name__)
 
 
-@staff_member_required
+@staff_permission_required('core.add_book', 'core.change_book', require_all=False)
 @require_http_methods(["POST"])
 def analyze_metadata(request):
     """
@@ -102,7 +102,7 @@ def analyze_metadata(request):
                 logger.warning("Falha ao remover arquivo temporário local %s: %s", temp_file_path, e)
 
 
-@staff_member_required
+@staff_permission_required('core.add_author')
 @require_http_methods(["POST"])
 def create_author_quick(request):
     """
@@ -160,7 +160,7 @@ def create_author_quick(request):
         return JsonResponse({'success': False, 'message': f'Erro ao criar autor: {str(e)}'}, status=500)
 
 
-@staff_member_required
+@staff_permission_required('core.add_category')
 @require_http_methods(["POST"])
 def create_category_quick(request):
     """

@@ -3,13 +3,13 @@ View de autocomplete para admin de Section Items.
 Busca livros, autores e vídeos por nome via AJAX.
 """
 from django.http import JsonResponse
-from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Q
 from core.models import Book, Author, Video
+from core.utils.admin_permissions import staff_permission_required
 from news.models import Article
 
 
-@staff_member_required
+@staff_permission_required('core.view_section', 'core.change_section', 'core.add_section', require_all=False)
 def section_item_autocomplete(request):
     """
     Endpoint de autocomplete para buscar items por nome.

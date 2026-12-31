@@ -284,7 +284,10 @@ class CopyrightTakedownRequestAdmin(admin.ModelAdmin):
 
     # Actions Administrativas Seguras e Auditáveis
 
-    @admin.action(description="🔍 Marcar selecionadas como 'Em análise' (audit_status -> contestada)")
+    @admin.action(
+        description="🔍 Marcar selecionadas como 'Em análise' (audit_status -> contestada)",
+        permissions=('change',),
+    )
     def action_mark_under_review(self, request, queryset):
         count = 0
         for takedown in queryset:
@@ -297,7 +300,10 @@ class CopyrightTakedownRequestAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} contestação(ões) marcada(s) como 'Em análise'. Ativos marcados como contestados.", messages.SUCCESS)
 
-    @admin.action(description="⛔ Suspender imagem preventivamente (bloqueia exibição pública)")
+    @admin.action(
+        description="⛔ Suspender imagem preventivamente (bloqueia exibição pública)",
+        permissions=('change',),
+    )
     def action_suspend_preventively(self, request, queryset):
         count = 0
         for takedown in queryset:
@@ -315,7 +321,10 @@ class CopyrightTakedownRequestAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} ativo(s) suspenso(s) preventivamente da exibição pública com preservação total de evidências.", messages.WARNING)
 
-    @admin.action(description="🟢 Restaurar exibição pública da imagem")
+    @admin.action(
+        description="🟢 Restaurar exibição pública da imagem",
+        permissions=('change',),
+    )
     def action_restore_public_display(self, request, queryset):
         success_count = 0
         failed_msgs = []
@@ -337,7 +346,10 @@ class CopyrightTakedownRequestAdmin(admin.ModelAdmin):
         if failed_msgs:
             self.message_user(request, f"Atenção: Não foi possível restaurar {len(failed_msgs)} ativo(s): " + " | ".join(failed_msgs), messages.ERROR)
 
-    @admin.action(description="🟢 Resolver ocorrência MANTENDO a imagem (uso legítimo confirmado)")
+    @admin.action(
+        description="🟢 Resolver ocorrência MANTENDO a imagem (uso legítimo confirmado)",
+        permissions=('change',),
+    )
     def action_resolve_keep(self, request, queryset):
         count = 0
         notes = []
@@ -352,7 +364,10 @@ class CopyrightTakedownRequestAdmin(admin.ModelAdmin):
         if notes:
             self.message_user(request, " ".join(notes), messages.WARNING)
 
-    @admin.action(description="🔴 Resolver ocorrência RETIRANDO a imagem (bloqueio definitivo preservando registro)")
+    @admin.action(
+        description="🔴 Resolver ocorrência RETIRANDO a imagem (bloqueio definitivo preservando registro)",
+        permissions=('change',),
+    )
     def action_resolve_remove(self, request, queryset):
         count = 0
         for takedown in queryset:

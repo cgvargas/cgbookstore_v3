@@ -2,6 +2,7 @@
 Admin personalizado para AccountDeletion com estatísticas e análises.
 """
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q, Avg
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -326,7 +327,7 @@ class AccountDeletionAdmin(admin.ModelAdmin):
 
     # ===== ACTIONS PERSONALIZADAS =====
 
-    @admin.action(description='📊 Exportar selecionados (CSV)')
+    @admin.action(description='📊 Exportar selecionados (CSV)', permissions=('view',))
     def export_csv(self, request, queryset):
         """Exporta exclusões selecionadas para CSV."""
         import csv
@@ -379,6 +380,8 @@ class AccountDeletionAdmin(admin.ModelAdmin):
 
     def dashboard_view(self, request):
         """View customizada com dashboard de estatísticas."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
         # Período de análise
         today = timezone.now()
         last_30_days = today - timedelta(days=30)

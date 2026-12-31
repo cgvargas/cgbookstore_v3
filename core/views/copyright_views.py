@@ -6,7 +6,6 @@ Pesquisa Assistida e Pré-preenchimento (Fase 3A)
 e para o Acesso Seguro/Protegido aos Documentos de Autorização.
 """
 
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.contenttypes.models import ContentType
 from django.http import HttpResponse, Http404, FileResponse, JsonResponse
 from django.shortcuts import render, get_object_or_404
@@ -16,9 +15,10 @@ from core.models.copyright_takedown import CopyrightTakedownRequest
 from core.models.image_rights_audit_log import ImageRightsAuditLog
 from core.services.image_rights_service import ImageRightsAuditService
 from core.services.image_rights_audit_queue_service import ImageRightsAuditQueueService
+from core.utils.admin_permissions import staff_permission_required
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_audit_dashboard(request):
     """
     Dashboard Corporativa de Auditoria de Direitos Autorais e Governança de Ativos Visuais.
@@ -282,7 +282,7 @@ def copyright_audit_dashboard(request):
     return render(request, 'admin/copyright_audit.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_audit_queue(request):
     """
     Fila Inteligente e Priorizada de Auditoria de Direitos Autorais de Imagens (Fase 2).
@@ -356,7 +356,7 @@ def copyright_audit_queue(request):
     return render(request, 'admin/copyright_audit_queue.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_assisted_audit(request, record_id):
     """
     Auditoria Assistida Simples de Direitos Autorais de Imagens (Fase 2 - Prompt 2).
@@ -397,7 +397,7 @@ def copyright_assisted_audit(request, record_id):
     return render(request, 'admin/copyright_assisted_audit.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_compliance_map(request):
     """
     Página do Mapa de Conformidade de Ativos Visuais.
@@ -417,7 +417,7 @@ def copyright_compliance_map(request):
     return render(request, 'admin/copyright_compliance_map.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def protected_copyright_document_download(request, record_id):
     """
     View de Acesso Privado aos Documentos de Autorização/Contratos.
@@ -437,7 +437,7 @@ def protected_copyright_document_download(request, record_id):
         raise Http404(f"Erro ao abrir arquivo de autorização: {e}")
 
 
-@staff_member_required
+@staff_permission_required('core.view_copyrighttakedownrequest', 'core.change_copyrighttakedownrequest', require_all=False)
 def protected_takedown_document_download(request, takedown_id):
     """
     View de Acesso Privado aos Documentos Probatórios de Contestações e Notificações de Takedown.
@@ -461,7 +461,7 @@ def protected_takedown_document_download(request, takedown_id):
 # FASE 3A — PESQUISA ASSISTIDA E PRÉ-PREENCHIMENTO
 # ================================================================
 
-@staff_member_required
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_research_start(request, record_id):
     """
     Dispara pesquisa assistida para um ImageRightsRecord (POST).
@@ -489,7 +489,7 @@ def copyright_research_start(request, record_id):
     return redirect('copyright_assisted_audit', record_id=record_id)
 
 
-@staff_member_required
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_research_apply(request, record_id):
     """
     Aplica uma sugestão individual confirmada pelo administrador (POST).
@@ -519,7 +519,7 @@ def copyright_research_apply(request, record_id):
     return JsonResponse(result, status=status_code)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_research_data(request, record_id):
     """
     Retorna dados do último resultado de pesquisa para renderização dinâmica (GET/AJAX).
@@ -561,7 +561,7 @@ def copyright_research_data(request, record_id):
 # FASE 3B — REUTILIZAÇÃO INTELIGENTE E AUDITORIA EM LOTE
 # ================================================================
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_batch_review_groups(request):
     """
     Lista administrativa limpa de grupos de revisão assistida semelhantes (Fase 3B).
@@ -596,7 +596,7 @@ def copyright_batch_review_groups(request):
     return render(request, 'admin/copyright_batch_groups.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.view_imagerightsrecord', 'core.change_imagerightsrecord', require_all=False)
 def copyright_batch_review_detail(request, group_key):
     """
     Tela de revisão detalhada de um grupo de ativos visuais semelhantes (Fase 3B).
@@ -621,7 +621,7 @@ def copyright_batch_review_detail(request, group_key):
     return render(request, 'admin/copyright_batch_detail.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_batch_review_preview(request, group_key):
     """
     Simula e apresenta o resumo das alterações propostas antes de qualquer persistência (POST).
@@ -660,7 +660,7 @@ def copyright_batch_review_preview(request, group_key):
     return render(request, 'admin/copyright_batch_preview.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_batch_review_apply(request, group_key):
     """
     Aplica as alterações confirmadas de forma atômica e segura em lote (POST).
@@ -706,7 +706,7 @@ def copyright_batch_review_apply(request, group_key):
     return render(request, 'admin/copyright_batch_result.html', context)
 
 
-@staff_member_required
+@staff_permission_required('core.change_imagerightsrecord')
 def copyright_batch_review_research(request, group_key):
     """
     Executa pesquisa inteligente unificada para os registros do grupo que necessitam de dados (POST).
