@@ -1079,6 +1079,12 @@ endif %}{% endblock %}
                     <i class="fas fa-layer-group me-1"></i>{{ book.serie_display }}
                 </a>
             </div>
+            {% elif book.volume_serie %}
+            <div class="mb-3">
+                <span class="badge bg-info text-dark px-3 py-2" style="font-size: 0.9rem;">
+                    <i class="fas fa-layer-group me-1"></i>Volume {{ book.volume_serie }}
+                </span>
+            </div>
             {% endif %}
 
             {% if book.is_presale %}
@@ -2352,49 +2358,26 @@ endif %}{% endblock %}
 <script src="{% static 'js/library-manager.js' %}"></script>
 <script src="{% static 'js/reading-progress.js' %}"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', fu nction() {
         const reviewForm = document.getElementById('reviewForm');
         if (reviewForm) {
-            reviewForm.addEventListener('submit', function (e) {
+            reviewForm.addEventListener('submit', fu nction(e) {
                 e.preventDefault();
                 const saveBtn = document.getElementById('saveReviewBtn');
                 const spinner = saveBtn.querySelector('.spinner-border');
-                const errorAlert = document.getElementById('reviewErrorAlert');
-
+                const errorAlert = document.getElementById('reviewErrorAle      
                 // UX Feedback
                 saveBtn.disabled = true;
                 spinner.classList.remove('d-none');
-                errorAlert.classList.add('d-none');
-
-                const formData = new FormData(reviewForm);
-
+                errorAlert.classList.add('d-no      
+                const formData = new FormData(reviewF      
                 fetch("{% url 'core:save_book_review' book.id %}", {
                     method: 'POST',
                     body: formData,
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest'
                     } // CSRF is magically retrieved from the embedded form token
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            // Refresh page is safest way to rebuild user context
-                            window.location.reload();
-                        } else {
-                            errorAlert.classList.remove('d-none');
-                            const errorMsg = data.errors ? Object.values(data.errors).join('<br>') : data.message;
-                            errorAlert.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i> ' + (errorMsg || "Verifique as entradas novamente.");
-
-                            saveBtn.disabled = false;
-                            spinner.classList.add('d-none');
-                        }
-                    })
-                    .catch(err => {
-                        errorAlert.classList.remove('d-none');
-                        errorAlert.innerHTML = '<i class="fas fa-wifi me-2"></i> Erro de rede. Tente mais tarde.';
-                        saveBtn.disabled = false;
-                        spinner.classList.add('d-none');
-                    });
+                                       .then(response => response.js                          .then(data                              if (data.succe                                  // Refresh page is safest way to rebuild user co                                  window.location.relo                              } e                                  errorAlert.classList.remove('d-no                                  const errorMsg = data.errors ? Object.values(data.errors).join('<br>') : data.mes                                  errorAlert.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i> ' + (errorMsg || "Verifique as entradas novament                                   saveBtn.disabled = f                                  spinner.classList.add('d-no                                                                           .catch(err                              errorAlert.classList.remove('d-no                              errorAlert.innerHTML = '<i class="fas fa-wifi me-2"></i> Erro de rede. Tente mais tar                              saveBtn.disabled = f                              spinner.classList.add('d-no                          });
             });
         }
     });
@@ -2415,7 +2398,7 @@ endif %}{% endblock %}
     });
 
     // Ver mais lógica
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', fu nction() {
         const textContainers = document.querySelectorAll('.text-truncate-multiline');
         textContainers.forEach(container => {
             // Se o texto for maior que o container (ou seja, foi truncado)
@@ -2423,7 +2406,7 @@ endif %}{% endblock %}
                 const btn = container.nextElementSibling;
                 if (btn && btn.classList.contains('btn-read-more')) {
                     btn.classList.remove('d-none');
-                    btn.addEventListener('click', function () {
+                    btn.addEventListener('click', fu nction() {
                         if (container.style.webkitLineClamp === 'initial') {
                             container.style.webkitLineClamp = '4';
                             this.innerHTML = '<i class="fas fa-chevron-down me-1"></i>Ler resenha completa';
@@ -2446,34 +2429,18 @@ endif %}{% endblock %}
                     'X-CSRFToken': '{{ csrf_token }}',
                     'X-Requested-With': 'XMLHttpRequest'
                 }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        window.location.reload();
-                    } else {
-                        alert('Erro ao excluir: ' + (data.error || 'Erro desconhecido.'));
-                    }
-                });
+                               .then(response => response.js                      .then(data                          if (data.succe                              window.location.relo                          } e                              alert('Erro ao excluir: ' + (data.error || 'Erro desconhecido                                            });
         }
     }
 
     // Função de curtir resenha
     function toggleReviewLike(reviewId) {
-        {% if user.is_authenticated %}
-        fetch(`/livros/resenhas/${reviewId}/like/`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': '{{ csrf_token }}',
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
+        {% if user.is_authenticat              fetch(`/livros/resenhas/${reviewId}/like                  method: 'P                  heade                      'X-CSRFToken': '{{ csrf_token                      'X-Requested-With': 'XMLHttpReq                            })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
                     const countSpan = document.getElementById(`like-count-${reviewId}`);
-                    const icon = countSpan.previousElementSibling;
-
+                    const icon = countSpan.previousElementSib      
                     countSpan.textContent = data.likes_count;
                     if (data.liked) {
                         icon.classList.remove('text-secondary');
@@ -2484,8 +2451,7 @@ endif %}{% endblock %}
                     }
                 }
             });
-        {% else %}
-        window.location.href = "{% url 'account_login' %}?next={{ request.path }}";
+        {% el              window.location.href = "{% url 'account_login' %}?next={{ request.path }}";
         {% endif %}
     }
 
@@ -2497,8 +2463,8 @@ endif %}{% endblock %}
     var ytPendingInits = [];
 
     // Callback global exigida pela API do YouTube
-    window.onYouTubeIframeAPIReady = function () {
-        ytPendingInits.forEach(function (fn) { fn(); });
+    window.onYouTubeIframeAPIReady = fu nction() {
+        ytPendingInits.forEach(fu nction(fn) { fn(); });
         ytPendingInits = [];
     };
 
@@ -2509,11 +2475,11 @@ endif %}{% endblock %}
         document.head.appendChild(ytScript);
     }
 
-    document.querySelectorAll('.modal[id^="videoModal-"]').forEach(function (modal) {
+    document.querySelectorAll('.modal[id^="videoModal-"]').forEach(fu nction(modal) {
         var modalVideoId = modal.id.replace('videoModal-', '');
 
-        modal.addEventListener('shown.bs.modal', function () {
-            var wrapper = document.getElementById('yt-wrapper-' + modalVideoId);
+        modal.addEventListener('shown.bs.modal', fu nction() {
+            var w pper  = document.getElementById('yt-wra er-'  + modalVideoId);
             var fallback = document.getElementById('yt-fallback-' + modalVideoId);
             var playerId = 'yt-player-' + modalVideoId;
             if (!wrapper) return;
@@ -2534,7 +2500,7 @@ endif %}{% endblock %}
             function createPlayer() {
                 // Destrói player anterior se existir
                 if (ytPlayers[playerId]) {
-                    try { ytPlayers[playerId].destroy(); } catch (e) { }
+                    try { ytPlayers[playerId].destroy(); }  catc h(e) {}
                     delete ytPlayers[playerId];
                     // Recria o div removido pelo destroy
                     if (!document.getElementById(playerId)) {
@@ -2554,7 +2520,7 @@ endif %}{% endblock %}
                     height: '100%',
                     playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
                     events: {
-                        onError: function (event) {
+                        onError: fu nction(event) {
                             // Qualquer erro do YouTube (153 = embedding bloqueado)
                             if (fallback) fallback.classList.remove('d-none');
                         }
@@ -2569,10 +2535,10 @@ endif %}{% endblock %}
             }
         });
 
-        modal.addEventListener('hide.bs.modal', function () {
+        modal.addEventListener('hide.bs.modal', fu nction() {
             var playerId = 'yt-player-' + modalVideoId;
             if (ytPlayers[playerId]) {
-                try { ytPlayers[playerId].destroy(); } catch (e) { }
+                try { ytPlayers[playerId].destroy(); }  catc h(e) {}
                 delete ytPlayers[playerId];
             }
             // Reseta o fallback para a próxima abertura
@@ -2650,29 +2616,11 @@ endif %}{% endblock %}
     let quickAddModalObj = null;
 
     function handlePurchaseClick(event, redirectUrl) {
-        const isUserAuthenticated = {% if user.is_authenticated %} true{% else %} false{% endif %};
-    const skipModal = localStorage.getItem('skip_quick_add_modal') === 'true';
-
-    if (!isUserAuthenticated || skipModal) {
-        // Continua com o fluxo nativo (redireciona diretamente)
-        return true;
-    }
-
-    event.preventDefault();
-    targetRedirectUrl = redirectUrl;
-
-    // Abre o modal
-    const modalEl = document.getElementById('quickAddLibraryModal');
-    if (modalEl) {
-        quickAddModalObj = new bootstrap.Modal(modalEl);
-        quickAddModalObj.show();
-    }
-    return false;
+        const isUserAuthenticated = {% if user.is_authentica ted %}true{% e lse %}false{% endi          const skipModal = localStorage.getItem('skip_quick_add_modal') === 'tr          if (!isUserAuthenticated || skipMod              // Continua com o fluxo nativo (redireciona diretam              return                  event.preventDefau          targetRedirectUrl = redirect          // Abre o           const modalEl = document.getElementById('quickAddLibraryMod          if (modal              quickAddModalObj = new bootstrap.Modal(moda              quickAddModalObj.sh                return false;
     }
 
     async function quickAddAndRedirect(shelfType) {
-        checkSkipPreference();
-
+        checkSkipPreferen      
         // Fechar o modal
         if (quickAddModalObj) {
             quickAddModalObj.hide();
@@ -2682,16 +2630,7 @@ endif %}{% endblock %}
         if (typeof addToShelf === 'function') {
             try {
                 // Chama a função existente e espera
-                await addToShelf({{ book.id }}, shelfType);
-        } catch (error) {
-            console.error("Erro ao adicionar à prateleira rápido:", error);
-        }
-    }
-
-    // Redireciona para o parceiro comercial em nova aba
-    setTimeout(() => {
-        window.open(targetRedirectUrl, '_blank');
-    }, 800); // Aguarda um pequeno momento para o usuário ver o toast de sucesso
+                await addToShelf({{ book.id }}, shelfT              } catch (err                  console.error("Erro ao adicionar à prateleira rápido:", er                           // Redireciona para o parceiro comercial em nov          setTimeout(()              window.open(targetRedirectUrl, '_bla          }, 800); // Aguarda um pequeno momento para o usuário ver o toast de sucesso
     }
 
     function proceedToPurchaseDirectly() {

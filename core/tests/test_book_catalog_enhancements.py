@@ -435,3 +435,134 @@ class BookCatalogEnhancementsTest(TestCase):
             403,
         )
         self.assertEqual(self.client.get('/admin/auth/user/').status_code, 403)
+
+    def test_7_furia_vermelha_without_serie_and_legacy_minimal_book_render_200(self):
+        """Livro com volume sem série e livro legado mínimo renderizam 200 sem TemplateSyntaxError."""
+        furia = Book.objects.create(
+            title='Fúria Vermelha',
+            slug='furia-vermelha-524',
+            author=self.author,
+            category=self.category,
+            serie=None,
+            volume_serie=1,
+            tradutor="Alexandre D'Elia",
+            isbn='9788525058225',
+            publication_date=date(2014, 1, 28),
+            purchase_partner_name='Amazon',
+            purchase_partner_url='https://www.amazon.com.br/dp/8525058226?tag=cgbookstore-20',
+            available_print=True,
+            available_kindle=True,
+            google_books_id='gb_furia_524',
+            preview_link='https://books.google.com/preview',
+            info_link='https://books.google.com/info',
+            status_publicacao='published',
+        )
+        resp = self.client.get(reverse('core:book_detail', kwargs={'slug': furia.slug}))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Volume 1')
+        self.assertContains(resp, "Alexandre D&#x27;Elia")
+        self.assertContains(resp, '9788525058225')
+        self.assertContains(resp, 'Comprar na Amazon')
+        self.assertContains(resp, furia.affiliate_url)
+        self.assertContains(resp, 'Livro Físico')
+        self.assertContains(resp, 'Kindle')
+
+        # Livro antigo sem campos opcionais continua abrindo normalmente
+        legacy_minimal = Book.objects.create(
+            title='Livro Antigo Mínimo',
+            slug='livro-antigo-minimo',
+            publication_date=date(1990, 1, 1),
+            status_publicacao='published',
+        )
+        resp_legacy = self.client.get(reverse('core:book_detail', kwargs={'slug': legacy_minimal.slug}))
+        self.assertEqual(resp_legacy.status_code, 200)
+        self.assertNotContains(resp_legacy, 'Lojas Indisponíveis')
+
+    def test_8_migration_0078_reverts_unreviewed_ai_and_grants_serie_perms_to_restricted_staff(self):
+        """Migration 0078 reverte IA sem revisor para pending_review e libera Serie (add/change/view) para staff restrito."""
+        unreviewed_book = Book.objects.create(
+            title='Livro IA Sem Revisor',
+            slug='livro-ia-sem-revisor',
+            author=self.author,
+            category=self.category,
+            publication_date=date(2020, 1, 1),
+            status_publicacao='published',
+            ai_review={'resumo': 'Gerado antes da revisão'},
+            ai_analysis_status='approved',
+            ai_reviewed_by=None,
+        )
+        reviewed_book = Book.objects.create(
+            title='Livro IA Já Revisado',
+            slug='livro-ia-ja-revisado',
+            author=self.author,
+            category=self.category,
+            publication_date=date(2020, 1, 1),
+            status_publicacao='published',
+            ai_review={'resumo': 'Revisado por humano'},
+            ai_analysis_status='approved',
+            ai_reviewed_by=self.superuser,
+        )
+
+        # Garantir estado inicial sem permissões de Série no usuário restrito
+        self.dbit_user.user_permissions.filter(content_type__model='serie').delete()
+
+        mig_0078 = importlib.import_module(
+            'core.migrations.0078_fix_unreviewed_ai_status_and_grant_serie_perms'
+        )
+        mig_0078.fix_unreviewed_ai_and_grant_serie_perms(apps, None)
+
+        unreviewed_book.refresh_from_db()
+        reviewed_book.refresh_from_db()
+        self.assertEqual(unreviewed_book.ai_analysis_status, 'pending_review')
+        self.assertEqual(reviewed_book.ai_analysis_status, 'approved')
+
+        # Recarregar usuário para limpar cache de permissões
+        refreshed_staff = User.objects.get(pk=self.dbit_user.pk)
+        self.assertTrue(refreshed_staff.has_perm('core.add_serie'))
+        self.assertTrue(refreshed_staff.has_perm('core.change_serie'))
+        self.assertTrue(refreshed_staff.has_perm('core.view_serie'))
+        self.assertFalse(refreshed_staff.has_perm('core.delete_serie'))
+
+        # Staff restrito cria nova série via admin de Serie e vincula via formulário de Livro
+        self.client.force_login(refreshed_staff)
+        serie_add_resp = self.client.post(
+            reverse('admin:core_serie_add'),
+            {'name': 'Trilogia da Fúria', 'slug': 'trilogia-da-furia', 'description': ''},
+        )
+        self.assertEqual(serie_add_resp.status_code, 302)
+        created_serie = Serie.objects.get(slug='trilogia-da-furia')
+        self.assertEqual(
+            self.client.get(reverse('admin:core_serie_delete', args=[created_serie.pk])).status_code,
+            403,
+        )
+
+        # Também funciona criando série inline pelo campo new_serie_name no BookAdmin
+        post_book_resp = self.client.post(
+            reverse('admin:core_book_add'),
+            {
+                'title': 'Livro Com Nova Série Inline',
+                'slug': 'livro-nova-serie-inline',
+                'status_publicacao': 'published',
+                'author': str(self.author.pk),
+                'category': str(self.category.pk),
+                'new_serie_name': 'Série Inline Nova',
+                'volume_serie': '1',
+                'publication_date': '2026-06-01',
+                'language': 'pt',
+                'cover_license': 'pending',
+                'ai_analysis_status': 'not_generated',
+                'core-imagerightsrecord-content_type-object_id-TOTAL_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-INITIAL_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-MIN_NUM_FORMS': '0',
+                'core-imagerightsrecord-content_type-object_id-MAX_NUM_FORMS': '1000',
+                'Video_related_books-TOTAL_FORMS': '0',
+                'Video_related_books-INITIAL_FORMS': '0',
+                'Video_related_books-MIN_NUM_FORMS': '0',
+                'Video_related_books-MAX_NUM_FORMS': '1000',
+            },
+        )
+        self.assertEqual(post_book_resp.status_code, 302)
+        created_inline_book = Book.objects.get(slug='livro-nova-serie-inline')
+        self.assertIsNotNone(created_inline_book.serie)
+        self.assertEqual(created_inline_book.serie.name, 'Série Inline Nova')
+        self.assertEqual(self.client.get('/admin/auth/user/').status_code, 403)

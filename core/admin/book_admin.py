@@ -8,7 +8,7 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.contenttypes.models import ContentType
 from django.db.models.functions import ExtractYear
 from django.utils import timezone
-from core.models import Book, Video, Section, SectionItem
+from core.models import Book, Video, Section, SectionItem, Serie
 from core.admin.image_rights_admin import ImageRightsRecordInline
 from core.services.image_rights_provenance_service import ImageRightsProvenanceService
 from core.services.image_rights_service import ImageRightsAuditService
@@ -42,6 +42,12 @@ class BookAdminForm(forms.ModelForm):
         required=False,
         label="📌 Destacar na Seção da Home",
         help_text="Selecione uma seção da Home Page para colocar este livro em 1º lugar (o último livro será rotacionado/removido se a seção atingir o limite)."
+    )
+    new_serie_name = forms.CharField(
+        max_length=200,
+        required=False,
+        label="Ou cadastrar nova Série",
+        help_text="Se a série ainda não existir na lista acima, digite o nome aqui (ex: Red Rising) para criá-la e vincular ao salvar."
     )
 
     class Meta:
@@ -98,6 +104,13 @@ class BookAdminForm(forms.ModelForm):
 
     def save(self, commit=True):
         book = super().save(commit=False)
+
+        new_serie_name = (self.cleaned_data.get('new_serie_name') or '').strip()
+        if not book.serie and new_serie_name:
+            serie_obj = Serie.objects.filter(name__iexact=new_serie_name).first()
+            if not serie_obj:
+                serie_obj = Serie.objects.create(name=new_serie_name)
+            book.serie = serie_obj
         
         def save_m2m_relations():
             if book.pk:
@@ -289,6 +302,7 @@ class BookAdmin(admin.ModelAdmin):
                 'co_authors',
                 'category',
                 ('serie', 'volume_serie', 'ordem_serie'),
+                'new_serie_name',
                 'description'
             )
         }),
