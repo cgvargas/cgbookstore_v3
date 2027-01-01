@@ -442,7 +442,7 @@ elif USE_SUPABASE_STORAGE and SUPABASE_URL and SUPABASE_ANON_KEY:
     }
     logger.info("✅ Usando Supabase Storage para arquivos de mídia")
 else:
-    # Usar armazenamento local
+    # Usar armazenamento local (apenas desenvolvimento; no Render o disco é efêmero)
     STORAGES = {
         "default": {
             "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -451,7 +451,16 @@ else:
             "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
         },
     }
-    logger.info("⚠️ Usando armazenamento local para arquivos de mídia")
+    if not DEBUG:
+        logger.critical(
+            "🚨 STORAGE LOCAL ATIVO EM PRODUÇÃO! Configure USE_R2_STORAGE=True ou "
+            "USE_SUPABASE_STORAGE=True + credenciais para evitar perda de mídia no disco efêmero do Render."
+        )
+    else:
+        logger.info("⚠️ Usando armazenamento local para arquivos de mídia (modo DEBUG)")
+
+# Garantir explicitamente que uploads internos do CKEditor 5 usem o mesmo storage remoto padrão
+CKEDITOR_5_FILE_STORAGE = STORAGES["default"]["BACKEND"]
 
 
 # Google Books API Configuration

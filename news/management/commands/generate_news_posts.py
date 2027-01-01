@@ -11,7 +11,6 @@ from news.models import Article, Category, Tag, NewsSource
 from news.services.rss_aggregator import RSSAggregator
 from news.services.gemini_service import GeminiNewsService
 from news.services.image_service import UnsplashImageService
-from news.services.storage_service import StorageService, LocalImageSaver
 import logging
 import time
 import os
@@ -162,9 +161,8 @@ class Command(BaseCommand):
             # ═══════════════════════════════════════════════════════════
             self.stdout.write(self.style.NOTICE('\n✍️  FASE 3: Criando artigos com Gemini AI...'))
             
-            # Serviços de imagem
+            # Serviços de imagem (upload persistido via default_storage -> Cloudflare R2 / Supabase)
             image_service = UnsplashImageService() if not skip_images else None
-            storage_service = LocalImageSaver()  # Usar storage local para simplicidade
             
             # Categoria padrão
             default_category = self._get_or_create_category(category_slug or 'noticias')
