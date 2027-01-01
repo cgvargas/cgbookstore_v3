@@ -3,8 +3,15 @@ Template tags personalizados para o app news.
 """
 import re
 from django import template
+from news.services.text_sanitizer import fix_inline_tag_spacing
 
 register = template.Library()
+
+
+@register.filter
+def clean_article_html(html):
+    """Corrige espaços colados ao redor de itálicos/negritos na renderização do artigo."""
+    return fix_inline_tag_spacing(html)
 
 
 @register.filter

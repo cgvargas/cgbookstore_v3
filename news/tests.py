@@ -1,3 +1,189 @@
-from django.test import TestCase
+from datetime import datetime
+from unittest.mock import patch
 
-# Create your tests here.
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from news.models import Article, ArticleComment, Category, Quiz
+from news.services.gemini_service import GeminiNewsService
+from news.services.rss_aggregator import RSSAggregator
+from news.services.text_sanitizer import (
+    fix_inline_tag_spacing,
+    sanitize_imported_news_html,
+    strip_raw_citations,
+)
+
+User = get_user_model()
+
+
+class NewsTextSanitizerTestCase(TestCase):
+    """Testes unitários de espaçamento em itálicos e remoção de citações cruas na importação."""
+
+    def test_fix_inline_tag_spacing_fixes_glued_words_without_breaking_punctuation(self):
+        self.assertEqual(
+            fix_inline_tag_spacing('<p>O universo de<em>Duna</em>é vasto.</p>'),
+            '<p>O universo de <em>Duna</em> é vasto.</p>',
+        )
+        self.assertEqual(
+            fix_inline_tag_spacing('<p>Leia o<i>Silmarillion</i>, um clássico (<em>imperdível</em>).</p>'),
+            '<p>Leia o <i>Silmarillion</i>, um clássico (<em>imperdível</em>).</p>',
+        )
+        self.assertEqual(
+            fix_inline_tag_spacing('<p>Já com espaço de <em>Duna</em> e <strong><em>Frank Herbert</em></strong>.</p>'),
+            '<p>Já com espaço de <em>Duna</em> e <strong><em>Frank Herbert</em></strong>.</p>',
+        )
+        self.assertEqual(
+            fix_inline_tag_spacing('<p>Saga de<strong><em>Duna</em></strong>é clássica e de<em> Lord of the Mysteries </em>também.</p>'),
+            '<p>Saga de <strong><em>Duna</em></strong> é clássica e de <em>Lord of the Mysteries</em> também.</p>',
+        )
+
+    def test_strip_raw_citations_removes_numeric_references_only(self):
+        self.assertEqual(
+            strip_raw_citations('Devoradores de Estrelas estreou bem [2] e bateu recordes [3][4].'),
+            'Devoradores de Estrelas estreou bem e bateu recordes.',
+        )
+        self.assertEqual(
+            strip_raw_citations('Duel Masters segue popular [1, 2] entre leitores [1-3]!'),
+            'Duel Masters segue popular entre leitores!',
+        )
+        # Mantém links Markdown [1](https://...) intactos
+        self.assertEqual(
+            strip_raw_citations('Veja a fonte [1](https://example.com).'),
+            'Veja a fonte [1](https://example.com).',
+        )
+
+    def test_sanitize_imported_news_html_and_rss_clean_text(self):
+        raw_html = '<p>A adaptação de<em>Duna</em>chegou [2] aos cinemas [3].</p>'
+        self.assertEqual(
+            sanitize_imported_news_html(raw_html),
+            '<p>A adaptação de <em>Duna</em> chegou aos cinemas.</p>',
+        )
+
+        aggregator = RSSAggregator.__new__(RSSAggregator)
+        cleaned = aggregator._clean_text('<p>Obra de<em>Duna</em>[2]</p><p>Continua [3].</p>')
+        self.assertEqual(cleaned, 'Obra de Duna Continua.')
+
+    def test_gemini_create_article_sanitizes_citations_and_italics(self):
+        service = GeminiNewsService.__new__(GeminiNewsService)
+        service.provider = 'groq'
+        service.model_name = 'test-model'
+
+        long_body = ' '.join(['palavra'] * 160)
+        fake_json = (
+            '{"title": "Novidade de Duna [2]", '
+            '"content": "<p>O universo de<em>Duna</em>chegou [2] com força [3]. ' + long_body + '</p>", '
+            '"excerpt": "Resumo sobre Duna [2].", '
+            '"meta_description": "Meta Duna [1]", '
+            '"tags": ["duna"]}'
+        )
+        with patch.object(service, '_call_ai', return_value=fake_json):
+            result = service.create_article({
+                'title': 'Duna',
+                'description': 'Descrição',
+                'source_name': 'Fonte',
+                'link': 'https://example.com/duna',
+            })
+
+        self.assertIn('de <em>Duna</em> chegou com força.', result['content'])
+        self.assertNotIn('[2]', result['content'])
+        self.assertNotIn('[3]', result['content'])
+        self.assertEqual(result['title'], 'Novidade de Duna')
+        self.assertEqual(result['excerpt'], 'Resumo sobre Duna.')
+
+
+class NewsArticleRenderingTestCase(TestCase):
+    """Testes de renderização para 3 artigos: com quiz, longo e curto."""
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username='editor_news',
+            email='editor@example.com',
+            password='StrongPassword!2027',
+        )
+        self.category = Category.objects.create(
+            name='Adaptações',
+            slug='adaptacoes',
+        )
+        self.pub_dt = timezone.make_aware(datetime(2026, 7, 31, 11, 54, 42))
+
+    def test_three_articles_date_quiz_pluralize_and_italic_spacing(self):
+        # 1. Artigo com quiz e itálico colado
+        quiz_article = Article.objects.create(
+            title='O Silmarillion em Foco',
+            slug='o-silmarillion-em-foco',
+            content_type='news',
+            excerpt='Resumo do Silmarillion.',
+            content='<p>A mitologia de<em>O Silmarillion</em>inspira leitores há décadas.</p>',
+            category=self.category,
+            author=self.author,
+            is_published=True,
+            published_at=self.pub_dt,
+        )
+        Quiz.objects.create(
+            title='Quiz Silmarillion',
+            slug='quiz-silmarillion',
+            description='Teste seus conhecimentos sobre Tolkien.',
+            category=self.category,
+            related_article=quiz_article,
+            is_active=True,
+            times_completed=1,
+        )
+        ArticleComment.objects.create(
+            article=quiz_article,
+            user=self.author,
+            content='Ótima matéria!',
+            is_active=True,
+        )
+
+        # 2. Artigo longo com múltiplos itálicos colados
+        long_article = Article.objects.create(
+            title='Duna: Análise Completa',
+            slug='duna-analise-completa',
+            content_type='article',
+            excerpt='Análise aprofundada da saga.',
+            content=(
+                '<p>O legado de<em>Duna</em>continua crescendo. '
+                + ('<p>Texto detalhado sobre <i>Arrakis</i> e Frank Herbert.</p>' * 15)
+                + '</p>'
+            ),
+            category=self.category,
+            author=self.author,
+            is_published=True,
+            published_at=self.pub_dt,
+        )
+
+        # 3. Artigo curto (evento com event_date)
+        short_article = Article.objects.create(
+            title='Encontro Literário Rápido',
+            slug='encontro-literario-rapido',
+            content_type='event',
+            excerpt='Chamada breve.',
+            content='<p>Evento oficial de<em>Fantasia</em>no sábado.</p>',
+            category=self.category,
+            author=self.author,
+            is_published=True,
+            published_at=self.pub_dt,
+            event_date=self.pub_dt,
+        )
+
+        for article in (quiz_article, long_article, short_article):
+            resp = self.client.get(reverse('news:article_detail', kwargs={'slug': article.slug}))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, '31/07/2026 às 11:54')
+            self.assertNotContains(resp, 'à42')
+            self.assertNotContains(resp, 'à54')
+            self.assertNotContains(resp, '{{ quiz.times_completed')
+            self.assertNotContains(resp, 'pluralize')
+
+        # Conferir especificamente o artigo com quiz e o espaçamento ao redor de itálicos
+        resp_quiz = self.client.get(reverse('news:article_detail', kwargs={'slug': quiz_article.slug}))
+        self.assertContains(resp_quiz, '1 pessoa já fez este quiz')
+        self.assertContains(resp_quiz, 'de <em>O Silmarillion</em> inspira')
+
+        resp_long = self.client.get(reverse('news:article_detail', kwargs={'slug': long_article.slug}))
+        self.assertContains(resp_long, 'de <em>Duna</em> continua')
+
+        resp_short = self.client.get(reverse('news:article_detail', kwargs={'slug': short_article.slug}))
+        self.assertContains(resp_short, 'de <em>Fantasia</em> no sábado.')

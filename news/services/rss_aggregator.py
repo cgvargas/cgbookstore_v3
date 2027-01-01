@@ -136,19 +136,27 @@ class RSSAggregator:
         return timezone.now()
     
     def _clean_text(self, text: str) -> str:
-        """Remove HTML tags e limpa o texto."""
+        """Remove HTML tags, citações numéricas cruas e limpa o texto preservando espaços."""
         import re
         from html import unescape
-        
+        from news.services.text_sanitizer import fix_inline_tag_spacing, strip_raw_citations
+
         # Decodificar entidades HTML
         text = unescape(text)
-        
+
+        # Garantir espaços ao redor de tags inline/bloco antes de remover HTML
+        text = fix_inline_tag_spacing(text)
+        text = re.sub(r'<(?:br\s*/?|/p|/div|/li|/h[1-6])>', ' ', text, flags=re.IGNORECASE)
+
         # Remover tags HTML
         text = re.sub(r'<[^>]+>', '', text)
-        
+
+        # Remover citações numéricas cruas ([1], [2], etc.)
+        text = strip_raw_citations(text)
+
         # Remover múltiplos espaços/quebras de linha
         text = re.sub(r'\s+', ' ', text)
-        
+
         return text.strip()
     
     def _passes_keyword_filters(self, news_item: Dict, source) -> bool:

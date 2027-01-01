@@ -12,6 +12,7 @@ import re
 import logging
 import time
 from django.conf import settings
+from news.services.text_sanitizer import sanitize_imported_news_html, strip_raw_citations
 
 logger = logging.getLogger(__name__)
 
@@ -182,6 +183,13 @@ class GeminiNewsService:
             
             article = self._parse_json_response(response_text)
             
+            # Higienizar HTML importado/gerado (remover citações cruas [1]/[2] e corrigir espaços em itálicos)
+            if article.get('content'):
+                article['content'] = sanitize_imported_news_html(article['content'])
+            for text_field in ('title', 'excerpt', 'meta_description'):
+                if article.get(text_field):
+                    article[text_field] = strip_raw_citations(article[text_field])
+
             # Validar conteúdo contra alucinações
             content = article.get('content', '')
             if self._has_hallucination_patterns(content):
@@ -322,7 +330,8 @@ REGRAS OBRIGATÓRIAS (SIGA RIGOROSAMENTE):
 📝 FORMATO DO ARTIGO:
 - Título: Máximo 70 caracteres, baseado no conteúdo real
 - Conteúdo: 400-600 palavras (NÃO invente para preencher)
-- Use HTML: <p>, <h2>, <strong>, <em>
+- Use HTML: <p>, <h2>, <strong>, <em> (sempre mantendo espaços normais antes e depois de tags inline como <em> e <strong>)
+- NÃO inclua referências numéricas cruas como [1], [2], [3] no texto
 - Escreva em português brasileiro
 
 ✅ O QUE VOCÊ PODE FAZER:

@@ -594,6 +594,14 @@
     color: #34495e;
 }
 
+.article-content em,
+.article-content i,
+.article-content strong,
+.article-content b {
+    display: inline;
+    white-space: normal;
+}
+
 .article-content h2,
 .article-content h3 {
     margin-top: 2rem;

@@ -38,7 +38,7 @@
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/news.css' %}">
+<link rel="stylesheet" href="{% static 'css/news.css' %}?v=1.1">
 {% endblock %}
 
 {% block content %}
@@ -78,7 +78,7 @@
                 <span>Por {{ article.author.get_full_name|default:article.author.username }}</span>
                 <span>•</span>
                 {% endif %}
-                <span>{{ article.published_at|date:"d/m/Y às H:i" }}</span>
+                <span>{{ article.published_at|date:"d/m/Y \à\s H:i" }}</span>
                 <span>•</span>
                 <span>{{ article.views_count }} leituras</span>
             </div>
@@ -127,7 +127,7 @@
 
         <!-- Conteúdo -->
         <div class="article-content">
-            {{ article.content|safe }}
+            {{ article.content|clean_article_html|safe }}
         </div>
         <!-- Vídeo (se houver) -->
         {% if article.video_url %}
@@ -169,7 +169,7 @@
             <div class="col-md-6 mb-3">
                 <div class="event-info-box h-100">
                     <h3>📅 Informações do Evento</h3>
-                    <p><strong>Data:</strong> {{ article.event_date|date:"d/m/Y às H:i" }}</p>
+                    <p><strong>Data:</strong> {{ article.event_date|date:"d/m/Y \à\s H:i" }}</p>
                     {% if article.event_location %}
                     <p><strong>Local:</strong> {{ article.event_location }}</p>
                     {% endif %}
@@ -218,8 +218,7 @@
                         <div class="card-body">
                             <p class="card-text">{{ quiz.description|truncatewords:20 }}</p>
                             <p class="text-muted mb-3">
-                                <i class="fas fa-users"></i> {{ quiz.times_completed }} pessoa{{
-                                quiz.times_completed|pluralize }} já fizeram este quiz
+                                <i class="fas fa-users"></i> {{ quiz.times_completed }} pessoa{{ quiz.times_completed|pluralize }} já {{ quiz.times_completed|pluralize:"fez,fizeram" }} este quiz
                             </p>
                             {% if user.is_authenticated %}
                             <a href="{% url 'news:quiz_detail' quiz.slug %}" class="btn btn-primary">
@@ -299,7 +298,7 @@
                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1">
                                 <span class="fw-bold text-reset" style="font-size: 0.95rem;">{{ comment.user.get_full_name|default:comment.user.username }}</span>
                                 <small class="text-muted" style="font-size: 0.78rem;">
-                                    <i class="far fa-clock me-1"></i>{{ comment.created_at|date:"d/m/Y às H:i" }}
+                                    <i class="far fa-clock me-1"></i>{{ comment.created_at|date:"d/m/Y \à\s H:i" }}
                                 </small>
                             </div>
                             <p class="mb-0 text-secondary" style="font-size: 0.92rem; line-height: 1.5; white-space: pre-line;">{{ comment.content }}</p>
