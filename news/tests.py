@@ -38,6 +38,25 @@ class NewsTextSanitizerTestCase(TestCase):
             fix_inline_tag_spacing('<p>Saga de<strong><em>Duna</em></strong>é clássica e de<em> Lord of the Mysteries </em>também.</p>'),
             '<p>Saga de <strong><em>Duna</em></strong> é clássica e de <em>Lord of the Mysteries</em> também.</p>',
         )
+        # Casos reais reportados em produção (spans, pontuação colada, zero-width spaces, copy-paste)
+        real_cases = [
+            (
+                '<p>A história de\u200b<i>Lord of the Mysteries</i>\u200bé única e <em>Lord of the Mysteries</em>não é comum.</p>',
+                'A história de Lord of the Mysteries é única e Lord of the Mysteries não é comum.',
+            ),
+            (
+                '<p>Da série<span><em>As Crônicas</em></span> na HBO,<em>Game of Thrones</em>não decepciona.</p>',
+                'Da série As Crônicas na HBO, Game of Thrones não decepciona.',
+            ),
+            (
+                '<p>Em<em>Dune (2021)</em>falamos sobre<a href="/duna/"><em>Duna</em></a>de Frank Herbert e por que<span><i>Duna</i></span>influenciou tantos autores.</p>',
+                'Em Dune (2021) falamos sobre Duna de Frank Herbert e por que Duna influenciou tantos autores.',
+            ),
+        ]
+        from django.utils.html import strip_tags
+        for raw_html, expected_plain in real_cases:
+            cleaned_html = fix_inline_tag_spacing(raw_html)
+            self.assertEqual(strip_tags(cleaned_html), expected_plain)
 
     def test_strip_raw_citations_removes_numeric_references_only(self):
         self.assertEqual(
