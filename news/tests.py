@@ -269,6 +269,75 @@ class NewsArticleRenderingTestCase(TestCase):
         self.assertContains(resp, '<figcaption>Arte gerada por IA pela CG Bookstore: cavaleiro diante de cidade fantástica do Cosmere.</figcaption>')
         self.assertContains(resp, 'alt="Imagem ilustrativa do artigo"')
 
+    def test_article_admin_form_blocks_accidental_truncation_and_allows_draft_figure_save(self):
+        from django.conf import settings
+        from news.admin import ArticleAdminForm
+
+        # 1. CKEditor 5 'extends' expõe toggleImageCaption/imageTextAlternative e htmlSupport para figure/figcaption
+        ext_cfg = settings.CKEDITOR_5_CONFIGS['extends']
+        self.assertIn('toggleImageCaption', ext_cfg['image']['toolbar'])
+        self.assertIn('imageTextAlternative', ext_cfg['image']['toolbar'])
+        allowed_names = {entry['name'] for entry in ext_cfg['htmlSupport']['allow']}
+        self.assertTrue({'figure', 'figcaption', 'img'}.issubset(allowed_names))
+
+        # 2. Artigo rascunho longo (simula Duna antes da inserção de imagem interna)
+        long_original = (
+            '<h2>Duna</h2><p>' + ('Texto completo sobre Arrakis e Frank Herbert. ' * 25) + '</p>'
+        )
+        draft = Article.objects.create(
+            title='Rascunho Teste Truncamento',
+            slug='rascunho-teste-truncamento',
+            content_type='article',
+            excerpt='Resumo do rascunho.',
+            content=long_original,
+            featured_image='news/featured/duna_draft.webp',
+            category=self.category,
+            author=self.author,
+            is_published=False,
+        )
+
+        base_data = {
+            'title': draft.title,
+            'slug': draft.slug,
+            'subtitle': '',
+            'content_type': 'article',
+            'excerpt': draft.excerpt,
+            'category': str(self.category.pk),
+            'author': str(self.author.pk),
+            'priority': '2',
+            'views_count': '0',
+            'is_published': '',
+        }
+
+        # 3. Inserção válida de <figure><figcaption> preservando o restante do texto salva normalmente
+        with_figure = (
+            '<figure class="image"><img src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/duna.webp" width="2048" height="1152">'
+            '<figcaption>Arte gerada por IA pela CG Bookstore: deserto de Arrakis.</figcaption></figure>'
+            + long_original
+        )
+        ok_form = ArticleAdminForm(data={**base_data, 'content': with_figure}, instance=draft)
+        self.assertTrue(ok_form.is_valid(), ok_form.errors)
+        ok_form.save()
+        draft.refresh_from_db()
+        self.assertIn('<figcaption>Arte gerada por IA pela CG Bookstore: deserto de Arrakis.</figcaption>', draft.content)
+
+        # 4. Truncamento acidental (>50% de perda) é bloqueado antes de gravar no banco
+        truncated_payload = (
+            '<h2>Duna</h2><figure class="image"><img src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/duna.webp">'
+            '<figcaption>Arte gerada por IA.</figcaption></figure>'
+        )
+        blocked_form = ArticleAdminForm(data={**base_data, 'content': truncated_payload}, instance=draft)
+        self.assertFalse(blocked_form.is_valid())
+        self.assertIn('content', blocked_form.errors)
+        self.assertIn('Proteção contra truncamento', str(blocked_form.errors['content']))
+
+        # 5. Redução intencional só passa com confirm_content_reduction marcado
+        confirmed_form = ArticleAdminForm(
+            data={**base_data, 'content': truncated_payload, 'confirm_content_reduction': 'on'},
+            instance=draft,
+        )
+        self.assertTrue(confirmed_form.is_valid(), confirmed_form.errors)
+
 
 class MemoryOptimizationTestCase(TestCase):
     """Testes das otimizações de memória para instância 512MB no Render."""

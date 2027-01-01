@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.utils.html import format_html
 from django.utils import timezone
@@ -55,8 +56,40 @@ class TagAdmin(admin.ModelAdmin):
     articles_count.short_description = 'Artigos'
 
 
+class ArticleAdminForm(forms.ModelForm):
+    confirm_content_reduction = forms.BooleanField(
+        required=False,
+        label='Confirmar redução drástica de conteúdo',
+        help_text=(
+            'Marque apenas se você realmente deseja reduzir mais de 50% do texto do artigo. '
+            'Proteção automática contra truncamento acidental no editor.'
+        ),
+    )
+
+    class Meta:
+        model = Article
+        fields = '__all__'
+
+    def clean_content(self):
+        new_content = self.cleaned_data.get('content') or ''
+        confirm = self.data.get('confirm_content_reduction') in ('on', 'true', 'True', '1', True)
+        if self.instance and self.instance.pk and not confirm:
+            old_content = self.instance.content or ''
+            old_len = len(old_content.strip())
+            new_len = len(new_content.strip())
+            if old_len >= 500 and new_len < int(old_len * 0.5):
+                drop_pct = round((1 - (new_len / old_len)) * 100)
+                raise forms.ValidationError(
+                    f'Proteção contra truncamento: o conteúdo caiu de {old_len} para {new_len} '
+                    f'caracteres (redução de {drop_pct}%). Salvamento bloqueado para evitar perda de texto. '
+                    f'Se a redução for intencional, marque "Confirmar redução drástica de conteúdo" e salve novamente.'
+                )
+        return new_content
+
+
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
+    form = ArticleAdminForm
     list_display = [
         'title',
         'content_type_badge',
@@ -109,7 +142,7 @@ class ArticleAdmin(admin.ModelAdmin):
             'fields': ('title', 'slug', 'subtitle', 'content_type')
         }),
         ('Conteúdo', {
-            'fields': ('excerpt', 'content')
+            'fields': ('excerpt', 'content', 'confirm_content_reduction')
         }),
         ('Mídia', {
             'fields': ('featured_image', 'image_preview', 'image_caption', 'video_url'),

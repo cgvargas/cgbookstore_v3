@@ -898,6 +898,36 @@ CKEDITOR_5_CONFIGS = {
         'language': 'pt-br',
         'height': '500px',
         'width': '100%',
+        'image': {
+            'toolbar': [
+                'toggleImageCaption',
+                'imageTextAlternative',
+                '|',
+                'imageStyle:inline',
+                'imageStyle:block',
+                'imageStyle:side',
+            ],
+        },
+        'htmlSupport': {
+            'allow': [
+                {
+                    'name': 'figure',
+                    'classes': True,
+                    'styles': True,
+                },
+                {
+                    'name': 'figcaption',
+                    'classes': True,
+                    'styles': True,
+                },
+                {
+                    'name': 'img',
+                    'attributes': ['src', 'alt', 'width', 'height', 'loading'],
+                    'classes': True,
+                    'styles': True,
+                },
+            ],
+        },
         'mediaEmbed': {
             'previewsInData': True,
         },
