@@ -11,6 +11,7 @@ from news.services.gemini_service import GeminiNewsService
 from news.services.rss_aggregator import RSSAggregator
 from news.services.text_sanitizer import (
     fix_inline_tag_spacing,
+    normalize_article_figures,
     sanitize_imported_news_html,
     strip_raw_citations,
 )
@@ -206,6 +207,67 @@ class NewsArticleRenderingTestCase(TestCase):
 
         resp_short = self.client.get(reverse('news:article_detail', kwargs={'slug': short_article.slug}))
         self.assertContains(resp_short, 'de <em>Fantasia</em> no sábado.')
+
+    def test_internal_figures_render_with_or_without_figcaption(self):
+        # 1. Padrão Cosmere (ID 59): <figure><img> sem figcaption seguido de <p> de legenda
+        cosmere_html = (
+            '<figure class="image"><img style="aspect-ratio:2048/1152;" '
+            'src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/cosmere.webp" '
+            'width="2048" height="1152"></figure>'
+            '<p>Arte gerada por IA pela CG Bookstore: cavaleiro diante de cidade fantástica do Cosmere.</p>'
+            '<p>Parágrafo normal do texto do artigo.</p>'
+        )
+        cosmere_out = normalize_article_figures(cosmere_html)
+        self.assertIn('<figcaption>Arte gerada por IA pela CG Bookstore: cavaleiro diante de cidade fantástica do Cosmere.</figcaption></figure>', cosmere_out)
+        self.assertIn('alt="Arte gerada por IA pela CG Bookstore: cavaleiro diante de cidade fantástica do Cosmere."', cosmere_out)
+        self.assertIn('<p>Parágrafo normal do texto do artigo.</p>', cosmere_out)
+
+        # 2. Padrão Lord of the Mysteries / Yomi / Solo Leveling (IDs 68, 65, 66): <figure><img> sem figcaption seguido de parágrafo normal
+        lotm_html = (
+            '<figure class="image"><img style="aspect-ratio:2048/1152;" '
+            'src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/lotm.webp" '
+            'width="2048" height="1152"></figure>'
+            '<p>Para navegar em um mundo controlado por igrejas ortodoxas, Klein usa um artefato.</p>'
+        )
+        lotm_out = normalize_article_figures(lotm_html)
+        self.assertIn('<figure class="image"><img ', lotm_out)
+        self.assertIn('src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/lotm.webp"', lotm_out)
+        self.assertIn('alt="Imagem ilustrativa do artigo"', lotm_out)
+        self.assertNotIn('<figcaption>', lotm_out)
+        self.assertIn('<p>Para navegar em um mundo controlado por igrejas ortodoxas, Klein usa um artefato.</p>', lotm_out)
+
+        # 3. Padrão Yona / Svetlana / Big Girls (IDs 48, 47, 51): já possui <figcaption> e alt
+        yona_html = (
+            '<figure class="image"><img style="aspect-ratio:2048/1152;" '
+            'src="https://pub-1ac943884da64337bc536c801f84cc79.r2.dev/yona.webp" '
+            'alt="Arte gerada por IA pela CG Bookstore: Yona e Hak" width="2048" height="1152">'
+            '<figcaption>Arte gerada por IA pela CG Bookstore: Yona e Hak</figcaption></figure>'
+            '<p>Texto seguinte sobre o mangá.</p>'
+        )
+        yona_out = normalize_article_figures(yona_html)
+        self.assertEqual(yona_out.count('<figcaption>'), 1)
+        self.assertIn('alt="Arte gerada por IA pela CG Bookstore: Yona e Hak"', yona_out)
+        self.assertIn('<p>Texto seguinte sobre o mangá.</p>', yona_out)
+
+        # 4. Renderização pública completa via view article_detail
+        art = Article.objects.create(
+            title='Cosmere Teste Figure',
+            slug='cosmere-teste-figure',
+            content_type='news',
+            excerpt='Resumo Cosmere.',
+            content=cosmere_html + lotm_html + yona_html,
+            category=self.category,
+            author=self.author,
+            is_published=True,
+            published_at=self.pub_dt,
+        )
+        resp = self.client.get(reverse('news:article_detail', kwargs={'slug': art.slug}))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'cosmere.webp')
+        self.assertContains(resp, 'lotm.webp')
+        self.assertContains(resp, 'yona.webp')
+        self.assertContains(resp, '<figcaption>Arte gerada por IA pela CG Bookstore: cavaleiro diante de cidade fantástica do Cosmere.</figcaption>')
+        self.assertContains(resp, 'alt="Imagem ilustrativa do artigo"')
 
 
 class MemoryOptimizationTestCase(TestCase):

@@ -615,6 +615,34 @@
     margin: 1.5rem 0;
 }
 
+.article-content figure,
+.article-content figure.image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 1.75rem auto;
+    text-align: center;
+}
+
+.article-content figure img,
+.article-content figure.image img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+.article-content figure figcaption {
+    display: block;
+    text-align: center;
+    font-style: italic;
+    color: #6c757d;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-top: 0.6rem;
+}
+
 /* ===== LAYOUT DE JORNAL - COLUNAS ===== */
 
 
@@ -1053,6 +1081,10 @@
 [data-theme="dark"] .article-subtitle,
 [data-theme="dark"] .article-content p {
     color: #b0b0b0;
+}
+
+[data-theme="dark"] .article-content figure figcaption {
+    color: #adb5bd;
 }
 
 [data-theme="dark"] .interview-card,

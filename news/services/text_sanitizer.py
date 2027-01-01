@@ -2,6 +2,7 @@
 Utilitários de higienização de HTML e texto para artigos da CG.Fandom News.
 """
 
+import html as html_lib
 import re
 
 # Caracteres invisíveis de largura zero frequentemente inseridos por editores (CKEditor5 / copy-paste)
@@ -223,3 +224,114 @@ def sanitize_imported_news_html(html: str) -> str:
     if not html:
         return html
     return fix_inline_tag_spacing(strip_raw_citations(html))
+
+
+_FIGURE_NO_CAPTION_FOLLOWED_BY_P_RE = re.compile(
+    r'(<figure\b[^>]*>(?:(?!</figure>).)*?<img\b[^>]*>(?:(?!</figure>).)*?)(</figure>)'
+    r'((?:\s|<p>\s*(?:&nbsp;|\xa0|<br\s*/?>)*\s*</p>)*)'
+    r'<p\b[^>]*>(.*?)</p>',
+    re.IGNORECASE | re.DOTALL,
+)
+
+_FIGURE_BLOCK_RE = re.compile(
+    r'<figure\b[^>]*>.*?</figure>',
+    re.IGNORECASE | re.DOTALL,
+)
+
+_IMG_TAG_RE = re.compile(r'<img\b([^>]*)>', re.IGNORECASE | re.DOTALL)
+_ALT_ATTR_RE = re.compile(r'\balt\s*=\s*(["\'])(.*?)\1', re.IGNORECASE | re.DOTALL)
+_FIGCAPTION_RE = re.compile(r'<figcaption\b[^>]*>(.*?)</figcaption>', re.IGNORECASE | re.DOTALL)
+_HTML_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+
+_CAPTION_PREFIXES = (
+    'arte gerada por ia',
+    'arte:',
+    'imagem:',
+    'imagem ',
+    'ilustração',
+    'ilustracao',
+    'foto:',
+    'fotografia:',
+    'crédito',
+    'credito',
+    'fonte:',
+    'legenda:',
+    'divulgação',
+    'divulgacao',
+    'reprodução',
+    'reproducao',
+    'cena de ',
+    'capa:',
+)
+
+_EMPHASIS_ONLY_P_RE = re.compile(
+    r'^\s*<(?:em|i|small)\b[^>]*>(.*?)</(?:em|i|small)>\s*$',
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _strip_html_plain(fragment: str) -> str:
+    plain = _HTML_TAG_STRIP_RE.sub('', fragment or '')
+    plain = html_lib.unescape(plain)
+    return re.sub(r'\s+', ' ', plain).strip()
+
+
+def _looks_like_image_caption(p_inner_html: str) -> bool:
+    plain = _strip_html_plain(p_inner_html)
+    if not plain or len(plain) < 3 or len(plain) > 240:
+        return False
+    lower = plain.lower()
+    if any(lower.startswith(prefix) for prefix in _CAPTION_PREFIXES):
+        return True
+    if _EMPHASIS_ONLY_P_RE.match(p_inner_html or ''):
+        return True
+    return False
+
+
+def _ensure_figure_img_alt(figure_match: re.Match) -> str:
+    fig_html = figure_match.group(0)
+    if not _IMG_TAG_RE.search(fig_html):
+        return fig_html
+
+    cap_match = _FIGCAPTION_RE.search(fig_html)
+    cap_plain = _strip_html_plain(cap_match.group(1)) if cap_match else ''
+    fallback_alt = (cap_plain[:160] if cap_plain else 'Imagem ilustrativa do artigo')
+    escaped_alt = html_lib.escape(fallback_alt, quote=True)
+
+    def _patch_img(img_match: re.Match) -> str:
+        attrs = img_match.group(1)
+        alt_m = _ALT_ATTR_RE.search(attrs)
+        if alt_m:
+            if alt_m.group(2).strip():
+                return img_match.group(0)
+            new_attrs = _ALT_ATTR_RE.sub(f'alt="{escaped_alt}"', attrs, count=1)
+            return f'<img{new_attrs}>'
+        return f'<img{attrs} alt="{escaped_alt}">'
+
+    return _IMG_TAG_RE.sub(_patch_img, fig_html, count=1)
+
+
+def normalize_article_figures(html: str) -> str:
+    """
+    Normaliza <figure><img> no corpo do artigo sem afetar capas de destaque:
+    1. Preserva todas as <figure><img> com ou sem <figcaption>.
+    2. Promove parágrafo de legenda digitado logo abaixo de </figure> para <figcaption>.
+    3. Garante atributo alt não-vazio nas imagens internas (acessibilidade/SEO).
+    """
+    if not html or '<figure' not in str(html).lower():
+        return html
+
+    text = str(html)
+
+    def _promote_caption(match: re.Match) -> str:
+        fig_inner, fig_close, _between, p_inner = match.groups()
+        # Se a figure já possui figcaption, manter intacta
+        if '<figcaption' in fig_inner.lower():
+            return match.group(0)
+        if _looks_like_image_caption(p_inner):
+            return f'{fig_inner}<figcaption>{p_inner.strip()}</figcaption>{fig_close}'
+        return match.group(0)
+
+    text = _FIGURE_NO_CAPTION_FOLLOWED_BY_P_RE.sub(_promote_caption, text)
+    text = _FIGURE_BLOCK_RE.sub(_ensure_figure_img_alt, text)
+    return text
