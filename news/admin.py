@@ -80,9 +80,18 @@ class ArticleAdmin(admin.ModelAdmin):
         'created_at'
     ]
     search_fields = ['^title', 'subtitle', 'excerpt']
+    list_select_related = ['category', 'author']
     prepopulated_fields = {'slug': ('title',)}
     filter_horizontal = ['tags', 'related_books']
     inlines = [ImageRightsRecordInline]
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == 'related_books':
+            from core.models import Book
+            kwargs['queryset'] = Book.objects.only('id', 'title').order_by('title')
+        elif db_field.name == 'tags':
+            kwargs['queryset'] = Tag.objects.only('id', 'name').order_by('name')
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

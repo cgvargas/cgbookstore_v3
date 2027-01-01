@@ -415,37 +415,48 @@ class ImageRightsRecord(models.Model):
     @staticmethod
     def extract_file_metadata(file_field):
         """
-        Extrai checksum, largura, altura e tamanho em KB do arquivo de imagem.
-        Utiliza puramente a abstração de streams de storage do Django sem supor a existência de .path físico.
-        Garante o fechamento de streams e tratamento seguro de exceções de I/O e decodificação.
+        Extrai checksum, largura, altura e tamanho em KB em uma única leitura de stream,
+        evitando múltiplos downloads remotos (R2/Supabase) e picos de memória no save.
         """
         if not file_field or not getattr(file_field, 'name', None):
             return {'checksum': '', 'width': None, 'height': None, 'size_kb': None}
-        
-        checksum = ImageRightsRecord.calculate_file_checksum(file_field)
-        width, height, size_kb = None, None, None
-        
-        # 1. Tamanho do arquivo via API do storage/FieldFile
-        try:
-            if hasattr(file_field, 'size') and isinstance(file_field.size, (int, float)):
-                size_kb = round(file_field.size / 1024.0, 2)
-            elif hasattr(file_field, 'storage') and hasattr(file_field.storage, 'size'):
-                size_bytes = file_field.storage.size(file_field.name)
-                if size_bytes and isinstance(size_bytes, (int, float)):
-                    size_kb = round(size_bytes / 1024.0, 2)
-        except Exception:
-            pass
 
-        # 2. Dimensões da imagem via Pillow através do stream de bytes
+        checksum = ''
+        width, height, size_kb = None, None, None
         file_handle = None
         img = None
+
         try:
-            from PIL import Image
             file_handle = file_field.open('rb')
-            img = Image.open(file_handle)
-            width, height = img.size
+            hasher = hashlib.sha256()
+            total_bytes = 0
+            while True:
+                chunk = file_handle.read(64 * 1024)
+                if not chunk:
+                    break
+                hasher.update(chunk)
+                total_bytes += len(chunk)
+
+            checksum = hasher.hexdigest()
+            if total_bytes > 0:
+                size_kb = round(total_bytes / 1024.0, 2)
+
+            # Rebobinar o mesmo stream já aberto para ler apenas o cabeçalho (dimensões) via Pillow
+            if hasattr(file_handle, 'seek'):
+                try:
+                    file_handle.seek(0)
+                    from PIL import Image
+                    img = Image.open(file_handle)
+                    width, height = img.size
+                except Exception:
+                    pass
         except Exception:
-            pass
+            # Fallback leve para tamanho via storage API caso leitura falhe
+            try:
+                if hasattr(file_field, 'size') and isinstance(file_field.size, (int, float)):
+                    size_kb = round(file_field.size / 1024.0, 2)
+            except Exception:
+                pass
         finally:
             if img and hasattr(img, 'close'):
                 try:

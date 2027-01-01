@@ -849,6 +849,13 @@ LOGGING = {
 
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "authenticated"
 
+# ==============================================================================
+# LIMITES DE UPLOAD EM MEMÓRIA (proteção contra OOM em instâncias 512MB)
+# Arquivos maiores que 512KB são gravados em disco temporário em vez de heap RAM.
+# ==============================================================================
+FILE_UPLOAD_MAX_MEMORY_SIZE = env.int('FILE_UPLOAD_MAX_MEMORY_SIZE', default=512 * 1024)
+DATA_UPLOAD_MAX_MEMORY_SIZE = env.int('DATA_UPLOAD_MAX_MEMORY_SIZE', default=10 * 1024 * 1024)
+
 CKEDITOR_5_CONFIGS = {
     'default': {
         'toolbar': [

@@ -1,55 +1,48 @@
 """
-Configuração OTIMIZADA do Gunicorn para Render STARTER (1GB RAM)
+Configuração OTIMIZADA do Gunicorn para Render Starter (512MB RAM).
 
-Esta configuração maximiza performance com recursos do Starter:
-- 2 workers = melhor concorrência
-- 4 threads = balanceado para Django
-- Preload app = compartilha código entre workers
-- Timeouts ajustados = responsivo
+Ajustada para evitar OOM kills (>512MB) durante uploads e edições intensivas no Admin:
+- 1 worker padrão (configurável via WEB_CONCURRENCY em caso de upgrade para 2GB)
+- 4 threads por worker (concorrência com memória compartilhada)
+- Preload app = reduz consumo base de RAM
+- Reciclagem frequente de worker (max_requests=250) para conter fragmentação de heap
+- worker_tmp_dir em /tmp para não consumir a cota de RAM de /dev/shm
 """
 
-import multiprocessing
 import os
 
 # Bind
 bind = f"0.0.0.0:{os.getenv('PORT', '8000')}"
 
-# ⚡ STARTER TIER: 2 workers (1GB RAM)
-# Cada worker Django usa ~100-150MB RAM
-# 2 workers = ~300MB base
-# 4 threads cada = ~80MB adicional
-# Total: ~380-450MB (deixa ~500MB para sistema, cache, etc)
-workers = 2  # STARTER: 2 workers (era 1 no FREE)
+# Render Starter = 512MB RAM -> 1 worker por padrão (~190-230MB RSS base, folga de ~280MB).
+# Em caso de upgrade para plano >= 2GB RAM, definir WEB_CONCURRENCY=2 nas env vars do Render.
+workers = int(os.getenv('WEB_CONCURRENCY', '1'))
 
-# ⚡ Threads por worker
-# 4 threads = bom equilíbrio performance/RAM
-threads = 4  # STARTER: 4 threads (era 8 no FREE com 1 worker)
+# Threads por worker (memória compartilhada no mesmo processo)
+threads = int(os.getenv('GUNICORN_THREADS', '4'))
 
-# Worker class: gthread (threads + baixo consumo de RAM)
+# Worker class: gthread (baixo consumo de RAM com concorrência por threads)
 worker_class = 'gthread'
 
-# ⚡ Timeouts ajustados para Render Free
-timeout = 60  # OTIMIZADO: 60s ao invés de 120s (mais responsivo)
+# Timeouts ajustados para responsividade e uploads de imagem
+timeout = int(os.getenv('GUNICORN_TIMEOUT', '60'))
 graceful_timeout = 30
-keepalive = 2  # OTIMIZADO: 2s ao invés de 5s (menos conexões idle)
+keepalive = 2
 
-# ⚡ Worker lifecycle - reciclar MAIS frequentemente para evitar leaks
-max_requests = 500  # OTIMIZADO: 500 ao invés de 1000
-max_requests_jitter = 50  # OTIMIZADO: 50 ao invés de 100
+# Reciclagem proativa de worker para evitar crescimento contínuo de memória (fragmentação/leaks)
+max_requests = int(os.getenv('GUNICORN_MAX_REQUESTS', '250'))
+max_requests_jitter = int(os.getenv('GUNICORN_MAX_REQUESTS_JITTER', '40'))
 
-# Worker tmp dir - usar RAM para locks (mais rápido)
-worker_tmp_dir = '/dev/shm'
+# Usar /tmp em vez de /dev/shm para não descontar do limite de 512MB de RAM do container
+worker_tmp_dir = os.getenv('GUNICORN_WORKER_TMP_DIR', '/tmp')
 
-# ⚡ Logging otimizado - menos I/O
+# Logging enxuto
 accesslog = '-'
 errorlog = '-'
-loglevel = 'warning'  # OTIMIZADO: warning ao invés de info (menos logs)
-# Log format simplificado (menos overhead)
+loglevel = 'warning'
 access_log_format = '%(h)s "%(r)s" %(s)s %(b)s %(D)s'
 
-# ⚡ CRITICAL: Preload app = economia massiva de RAM
-# Carrega Django ANTES de forkar workers/threads
-# Compartilha código = economiza ~50-80MB
+# Preload app = carrega Django antes do fork, economizando RAM
 preload_app = True
 
 # Process naming

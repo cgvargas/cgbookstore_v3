@@ -206,3 +206,67 @@ class NewsArticleRenderingTestCase(TestCase):
 
         resp_short = self.client.get(reverse('news:article_detail', kwargs={'slug': short_article.slug}))
         self.assertContains(resp_short, 'de <em>Fantasia</em> no sábado.')
+
+
+class MemoryOptimizationTestCase(TestCase):
+    """Testes das otimizações de memória para instância 512MB no Render."""
+
+    def test_gunicorn_config_defaults_safe_for_512mb(self):
+        import importlib
+        import os
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('WEB_CONCURRENCY', None)
+            os.environ.pop('GUNICORN_MAX_REQUESTS', None)
+            os.environ.pop('GUNICORN_WORKER_TMP_DIR', None)
+            mod = importlib.import_module('config.deployment.gunicorn_config')
+            mod = importlib.reload(mod)
+            self.assertEqual(mod.workers, 1)
+            self.assertEqual(mod.threads, 4)
+            self.assertEqual(mod.max_requests, 250)
+            self.assertEqual(mod.worker_tmp_dir, '/tmp')
+
+    def test_upload_memory_limits_configured(self):
+        from django.conf import settings
+        self.assertEqual(settings.FILE_UPLOAD_MAX_MEMORY_SIZE, 512 * 1024)
+        self.assertEqual(settings.DATA_UPLOAD_MAX_MEMORY_SIZE, 10 * 1024 * 1024)
+
+    def test_extract_file_metadata_reads_stream_once(self):
+        import io
+        from PIL import Image
+        from core.models.image_rights import ImageRightsRecord
+
+        buf = io.BytesIO()
+        Image.new('RGB', (120, 80), color=(20, 40, 60)).save(buf, format='WEBP')
+        raw_bytes = buf.getvalue()
+
+        open_calls = []
+
+        class FakeFieldFile:
+            name = 'news/featured/sample.webp'
+
+            def open(self, mode='rb'):
+                open_calls.append(mode)
+                return io.BytesIO(raw_bytes)
+
+        meta = ImageRightsRecord.extract_file_metadata(FakeFieldFile())
+        self.assertEqual(len(open_calls), 1)
+        self.assertTrue(meta['checksum'])
+        self.assertEqual(meta['width'], 120)
+        self.assertEqual(meta['height'], 80)
+        self.assertGreater(meta['size_kb'], 0)
+
+    def test_article_admin_optimizes_related_books_queryset(self):
+        from django.contrib.admin.sites import AdminSite
+        from django.test import RequestFactory
+        from news.admin import ArticleAdmin
+
+        admin_inst = ArticleAdmin(Article, AdminSite())
+        self.assertIn('category', admin_inst.list_select_related)
+        self.assertIn('author', admin_inst.list_select_related)
+        req = RequestFactory().get('/admin/news/article/1/change/')
+        field = Article._meta.get_field('related_books')
+        formfield = admin_inst.formfield_for_manytomany(field, req)
+        deferred_fields, is_defer = formfield.queryset.query.deferred_loading
+        self.assertFalse(is_defer)
+        self.assertEqual(set(deferred_fields), {'id', 'title'})
+

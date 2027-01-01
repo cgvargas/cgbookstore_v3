@@ -106,14 +106,14 @@ class ImageRightsAuditService:
         return cls.DEFAULT_MODEL_PURPOSES.get(model_name, ('other', 'fair_use_art46'))
 
     @classmethod
-    def sync_file_metadata(cls, rights_record, file_attr, performed_by=None, source='command'):
+    def sync_file_metadata(cls, rights_record, file_attr, performed_by=None, source='command', precomputed_meta=None):
         """Sincroniza automaticamente dimensões, peso em KB e checksum do arquivo no registro e gera log de auditoria."""
         if not rights_record or not file_attr:
             return False
 
         from core.services.image_rights_history_service import ImageRightsHistoryService
 
-        meta = ImageRightsRecord.extract_file_metadata(file_attr)
+        meta = precomputed_meta if precomputed_meta is not None else ImageRightsRecord.extract_file_metadata(file_attr)
         updated = False
         old_checksum = rights_record.image_checksum
 
@@ -203,13 +203,14 @@ class ImageRightsAuditService:
         if has_file and not rights_record:
             return 'missing', None
 
-        # Sincronizar metadados do arquivo se for um arquivo local
+        # Sincronizar metadados do arquivo em leitura única (evita múltiplos downloads do storage)
         if has_file:
-            cls.sync_file_metadata(rights_record, file_attr)
+            meta = ImageRightsRecord.extract_file_metadata(file_attr)
+            cls.sync_file_metadata(rights_record, file_attr, precomputed_meta=meta)
 
-            # 1. Checagem técnica de integridade: Checksum SHA-256 (apenas para arquivos locais)
+            # 1. Checagem técnica de integridade: Checksum SHA-256 reutilizando o hash já calculado
             if rights_record.image_checksum:
-                current_checksum = ImageRightsRecord.calculate_file_checksum(file_attr)
+                current_checksum = meta.get('checksum') or ImageRightsRecord.calculate_file_checksum(file_attr)
                 if current_checksum and current_checksum != rights_record.image_checksum:
                     # Registrar evento na trilha de auditoria com proteção anti-duplicação
                     ImageRightsHistoryService.log_integrity_divergence(
