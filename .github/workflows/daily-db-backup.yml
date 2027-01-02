@@ -1,0 +1,99 @@
+name: Daily PostgreSQL Backup to Private R2
+
+on:
+  schedule:
+    # Roda todo dia às 04:00 UTC (01:00 BRT), logo após o pg_cron de limpeza (03:30 UTC)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump Supabase PostgreSQL -> Private R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Instalar pg_dump (PostgreSQL 17 client) e awscli
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates gnupg awscli
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - name: Validar secrets obrigatórios
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BACKUP_BUCKET_NAME: ${{ secrets.R2_BACKUP_BUCKET_NAME }}
+        run: |
+          for var in DATABASE_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BACKUP_BUCKET_NAME; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Secret obrigatório ausente: $var"
+              exit 1
+            fi
+          done
+
+      - name: Gerar dump compactado do schema public
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          TIMESTAMP=$(date -u +"%Y-%m-%d_%H%M%S")
+          FILENAME="cgbookstore_public_${TIMESTAMP}.sql.gz"
+          echo "BACKUP_FILENAME=${FILENAME}" >> "$GITHUB_ENV"
+
+          # Faz dump apenas do schema public (tabelas da aplicação Django),
+          # sem owner/privileges para facilitar restauração seletiva (ex.: 1 artigo ou 1 tabela)
+          pg_dump "$DATABASE_URL" \
+            --schema=public \
+            --no-owner \
+            --no-privileges \
+            --clean \
+            --if-exists \
+            | gzip -9 > "/tmp/${FILENAME}"
+
+          ls -lh "/tmp/${FILENAME}"
+
+      - name: Enviar backup para bucket R2 privado e aplicar retenção de 14 dias
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BACKUP_BUCKET_NAME: ${{ secrets.R2_BACKUP_BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "/tmp/${BACKUP_FILENAME}" \
+            "s3://${R2_BACKUP_BUCKET_NAME}/postgres/${BACKUP_FILENAME}" \
+            --endpoint-url "$R2_ENDPOINT"
+
+          # Limpeza automática de backups com mais de 14 dias
+          CUTOFF_DATE=$(date -u -d "14 days ago" +"%Y-%m-%d")
+          aws s3 ls "s3://${R2_BACKUP_BUCKET_NAME}/postgres/" --endpoint-url "$R2_ENDPOINT" \
+            | awk '{print $4}' \
+            | while read -r key; do
+                [ -z "$key" ] && continue
+                file_date=$(echo "$key" | sed -n 's/^cgbookstore_public_\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)_.*/\1/p')
+                if [ -n "$file_date" ] && [[ "$file_date" < "$CUTOFF_DATE" ]]; then
+                  echo "Removendo backup antigo (>14d): $key"
+                  aws s3 rm "s3://${R2_BACKUP_BUCKET_NAME}/postgres/${key}" --endpoint-url "$R2_ENDPOINT"
+                fi
+              done
+
+          rm -f "/tmp/${BACKUP_FILENAME}"
+          echo "Backup concluído com sucesso: postgres/${BACKUP_FILENAME}"
