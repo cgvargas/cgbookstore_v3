@@ -215,3 +215,97 @@ class AnalyticsMiddlewareTest(TestCase):
                     mw(request)
                 except Exception:
                     self.fail("Middleware propagou exceção do tracking")
+
+    @override_settings(**ANALYTICS_SYNC_SETTINGS)
+    def test_excludes_not_found_404(self):
+        """Respostas 404 (ex.: scanners de rotas inexistentes) não devem gerar sessão/evento."""
+        mw, _ = self._make_middleware()
+        request = self._make_request("/wp-login.php")
+        response = make_response(404)
+        self.assertFalse(mw._should_track(request, response))
+
+    @override_settings(**ANALYTICS_SYNC_SETTINGS)
+    def test_excludes_empty_user_agent(self):
+        """Requisições sem User-Agent não devem gerar sessão/evento."""
+        mw, _ = self._make_middleware()
+        request = self._make_request("/", ua="")
+        response = make_response(200)
+        self.assertFalse(mw._should_track(request, response))
+
+
+class PurgeAnalyticsAndSessionsCommandTest(TestCase):
+    """Testes para o comando purge_analytics_and_sessions."""
+
+    def test_dry_run_and_purge_old_records_preserving_recent(self):
+        from datetime import timedelta
+        from io import StringIO
+
+        from django.contrib.sessions.models import Session
+        from django.core.management import call_command
+        from django.utils import timezone
+
+        from product_analytics.models import AnalyticsSession, ProductEvent
+
+        now = timezone.now()
+        old_time = now - timedelta(days=45)
+        recent_time = now - timedelta(days=5)
+
+        Session.objects.create(
+            session_key="expired_key_1",
+            session_data="abc",
+            expire_date=now - timedelta(days=1),
+        )
+        Session.objects.create(
+            session_key="active_key_1",
+            session_data="xyz",
+            expire_date=now + timedelta(days=7),
+        )
+
+        old_session = AnalyticsSession.objects.create(
+            session_key="old_analytics_key",
+            started_at=old_time,
+            last_activity_at=old_time,
+        )
+        recent_session = AnalyticsSession.objects.create(
+            session_key="recent_analytics_key",
+            started_at=recent_time,
+            last_activity_at=recent_time,
+        )
+
+        old_event = ProductEvent.objects.create(
+            session=old_session,
+            event_type="page_view",
+            page_name="home",
+        )
+        ProductEvent.objects.filter(pk=old_event.pk).update(created_at=old_time)
+
+        # Evento recente vinculado à sessão antiga deve ser preservado com session=None
+        recent_event_on_old_session = ProductEvent.objects.create(
+            session=old_session,
+            event_type="page_view",
+            page_name="book_detail",
+        )
+        recent_event = ProductEvent.objects.create(
+            session=recent_session,
+            event_type="page_view",
+            page_name="home",
+        )
+
+        out_dry = StringIO()
+        call_command("purge_analytics_and_sessions", "--days=30", "--dry-run", stdout=out_dry)
+        self.assertIn("[DRY-RUN]", out_dry.getvalue())
+        self.assertEqual(Session.objects.count(), 2)
+        self.assertEqual(AnalyticsSession.objects.count(), 2)
+        self.assertEqual(ProductEvent.objects.count(), 3)
+
+        out_real = StringIO()
+        call_command("purge_analytics_and_sessions", "--days=30", stdout=out_real)
+        self.assertIn("Limpeza concluída", out_real.getvalue())
+
+        self.assertEqual(list(Session.objects.values_list("session_key", flat=True)), ["active_key_1"])
+        self.assertEqual(list(AnalyticsSession.objects.values_list("pk", flat=True)), [recent_session.pk])
+        self.assertFalse(ProductEvent.objects.filter(pk=old_event.pk).exists())
+        self.assertTrue(ProductEvent.objects.filter(pk=recent_event.pk).exists())
+
+        recent_event_on_old_session.refresh_from_db()
+        self.assertIsNone(recent_event_on_old_session.session_id)

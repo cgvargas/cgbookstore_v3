@@ -112,9 +112,8 @@ class AnalyticsMiddleware:
         if any(path.startswith(prefix) for prefix in EXCLUDED_URL_PREFIXES):
             return False
 
-        # Ignora status codes técnicos (500 não deve gerar event_view)
-        # Aceita: 200, 301, 302, 404 (404 é válido para rastrear páginas inexistentes)
-        if response.status_code >= 500:
+        # Ignora erros cliente/servidor (404 de scanners/bots e 5xx não devem criar sessões)
+        if response.status_code >= 400:
             return False
 
         # Ignora AJAX sem flag explícita de tracking
@@ -125,9 +124,9 @@ class AnalyticsMiddleware:
         if is_ajax and not request.headers.get("X-Track-Analytics"):
             return False
 
-        # Ignora robôs conhecidos
-        user_agent = request.META.get("HTTP_USER_AGENT", "")
-        if is_bot_request(user_agent):
+        # Ignora requisições sem User-Agent ou de robôs conhecidos
+        user_agent = request.META.get("HTTP_USER_AGENT", "").strip()
+        if not user_agent or is_bot_request(user_agent):
             return False
 
         # Verifica se é uma página real (não asset técnico sem extensão mapeada)
