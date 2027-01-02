@@ -57,9 +57,23 @@ jobs:
           FILENAME="cgbookstore_public_${TIMESTAMP}.sql.gz"
           echo "BACKUP_FILENAME=${FILENAME}" >> "$GITHUB_ENV"
 
+          # Remove parâmetros incompatíveis com libpq (ex.: pgbouncer=true) e usa porta 5432 (Session Pooler)
+          CLEAN_DB_URL=$(python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
+
+          u = urlparse(os.environ["DATABASE_URL"].strip())
+          qs = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if k.lower() != "pgbouncer"]
+          netloc = u.netloc
+          if netloc.endswith(":6543"):
+              netloc = netloc[:-5] + ":5432"
+          print(urlunparse((u.scheme, netloc, u.path, u.params, urlencode(qs), u.fragment)))
+          PY
+          )
+
           # Faz dump apenas do schema public (tabelas da aplicação Django),
           # sem owner/privileges para facilitar restauração seletiva (ex.: 1 artigo ou 1 tabela)
-          pg_dump "$DATABASE_URL" \
+          pg_dump "$CLEAN_DB_URL" \
             --schema=public \
             --no-owner \
             --no-privileges \
